@@ -1,0 +1,2266 @@
+﻿<!doctype html>
+<html lang="bs">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>X-O za DRUGI NIVO MEKTEBA</title>
+<style>
+ :root{
+  --bg-dark:#061a0f;     /* tamnozelena pozadina umjesto tamnoplave (#071124) */
+  --panel:#0a2515;       /* malo svjetlija, ali i dalje tamnozelena (#061222) */
+  --muted:#a9c9b0;       /* sivo-zelena nijansa umjesto plavičaste */
+  --accent:#6ee7b7;      /* svijetlozelena umjesto svijetloplave */
+  --btn:#d6f5e3;         /* dugmad svijetlozelena umjesto svijetloplave */
+  --btn-ink:#064e3b;     /* tamnija zelena boja teksta na dugmetu */
+  --gold:#ffcc00;        /* ostaje isto */
+  --x-color:#16a34a;     /* X sada zelen */
+  --o-color:#0ea5e9;     /* O sada plav (zamijenimo uloge X i O) */
+}
+
+/* === GLOBALNI STIL === */
+*{box-sizing:border-box}
+html,body{
+  height:100%;
+  margin:0;
+  font-family:Inter,system-ui,Segoe UI,Roboto,Arial;
+  background:var(--bg-dark);
+  color:#eaf6ff;
+  text-align:center;
+}
+h1{font-size:26px;margin:8px 0}
+.status {
+  font-size: 20px;
+  color: gold;
+  font-weight: 900;
+  margin-bottom: 6px; /* malo više razmaka iznad table */
+  text-align: center;  /* centriranje */
+  width: 480px;        /* ista širina kao tabla */
+}
+
+/* === RASPORED === */
+.layout{display:flex;justify-content:center;align-items:flex-start;gap:20px;max-width:1200px;margin:0 auto}
+.panel{background:var(--panel);border-radius:14px;padding:14px;width:220px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.board{
+  width:480px;
+  height:480px;
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  grid-template-rows:repeat(3,1fr);
+  gap:12px;
+  padding:12px;
+  border-radius:20px;
+  background:rgba(255,255,255,0.05);
+}
+.cell{
+  background:var(--btn);
+  border-radius:12px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:96px;
+  font-weight:800;
+  color:var(--btn-ink);
+  user-select:none;
+  cursor:pointer;
+}
+.cell.disabled{opacity:0.6;pointer-events:none}
+
+.cell:hover {
+  transform: scale(1.02);
+}
+
+.cell:active {
+  transform: scale(0.99);
+}
+
+/* ⬇⬇  OVDJE ZALIJEPI  ⬇⬇ */
+
+.x-mark {
+  text-shadow:
+    0 0 3px #006400,
+    0 0 6px #006400,
+    0 0 10px #006400;
+}
+
+.o-mark {
+  text-shadow:
+    0 0 3px #00008b,
+    0 0 6px #00008b,
+    0 0 10px #00008b;
+}
+
+.infoMsg {
+  width: 480px;              /* ista širina kao tabla */
+  margin: 2px auto 6px;    /* centrirano ispod table */
+  font-size: 20px;
+  font-weight: 700;
+  font-style: italic;
+  color: #ffd700;
+  text-align: center;
+  padding: 2px 0;
+  min-height: 30px;          /* da ne skače kada se mijenja */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+
+/* === DUGMAD === */
+button{
+  width:80%;
+  background:var(--btn);
+  color:var(--btn-ink);
+  border:none;
+  padding:10px;
+  border-radius:10px;
+  font-weight:600;
+  cursor:pointer;
+  margin-top: 8px;
+  margin-bottom: 12px;
+  transition:0.2s;
+}
+button:hover{background:#b6e6fa}
+
+/* === REZULTATI === */
+.score-box{
+  background:rgba(255,255,255,0.06);
+  border-radius:10px;
+  padding:10px 12px;
+  width:100%;
+  font-size:18px;
+  display:flex;
+  justify-content:space-between;
+}
+
+/* === MODAL === */
+.overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.8);z-index:999}
+.overlay.show{display:flex}
+.modal {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,0.7);
+  z-index: 999;
+}
+.modal.show { display: flex; }
+.modal-card {
+  background: var(--panel);
+  border-radius: 14px;
+  color: var(--gold);
+  text-align: center;
+  padding: 30px 40px;
+  width: 65vw !important;
+  max-width: none !important;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+  border: 3px solid var(--gold); /* zlatni okvir */
+  animation: fadeInCard 0.35s ease-out forwards;
+}
+@keyframes glowGold {
+  0% {
+    box-shadow: 0 0 1px var(--gold);
+    border-color: var(--gold);
+  }
+  100% {
+    box-shadow: 0 0 2px var(--gold);
+    border-color: #ffd700;
+  }
+}
+
+/* === TIMER STIL === */
+#timerDisplay {
+  font-size: 25px;          /* veličina slova */
+  font-weight: 400;         /* debljina teksta */
+  color: #ffd700;           /* zlatna boja */
+  text-shadow: 0 0 10px rgba(255, 215, 0, 0.4);  /* blagi sjaj */
+  margin-top: 4px;         /* malo razmaka iznad */
+  margin-bottom: 25px;  
+  transition: color 0.3s, text-shadow 0.3s;      /* glatka promjena */
+  text-align: center;       /* centrirano */
+}
+
+/* 🏷️ NASLOV UNOSNOG OKVIRA — "Upiši ime i oznaku sobe" */
+.input-box .label {
+  font-size: 17px;        /* ⬅️ ovdje mijenjaš veličinu teksta */
+  font-weight: 600;       /* podebljano */
+  color: #ffd700;         /* zlatna boja */
+  margin-bottom: 12px;
+  text-align: center;
+}
+
+/* 📋 POLJA ZA IME I SOBU SA OKVIROM — ZELENA VERZIJA */
+.input-box input {
+  width: 100%;
+  margin: 6px auto;
+  padding: 8px;
+  border-radius: 10px;
+  border: 2px solid #22c55e;   /* 🟩 ZELENA LINIJA OKO POLJA */
+  outline: none;
+  font-size: 18px;
+  font-weight: 600;
+  background: #0f1b29;         /* tamnozelena pozadina */
+  color: #e7ffe7;              /* vrlo svijetla zelena za tekst */
+  text-align: center;
+  display: block;
+  transition: 0.25s ease;
+}
+
+/* Efekat kada se kursor fokusira na polje */
+.input-box input:focus {
+  border-color: #4ade80;       /* svjetlija zelena */
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.6); /* glow efekt */
+  background: #0c1520;
+}
+
+
+.modal-question {
+  font-size: 36px;
+  font-weight: 700;
+  margin-bottom: 20px;
+  line-height: 1.4;
+  border: 1px solid var(--gold);
+  border-radius: 12px;
+  padding: 15px;
+  background: #12351f; /* svjetlija tamnozelena, da se istakne iznad kartice */
+  box-shadow: 0 0 15px rgba(255, 215, 0, 0.3);
+}
+
+
+.answers button {
+  width: 100%;
+  background: #14532d; /* tamnozelena dugmad */
+  color: white;
+  font-size: 28px;
+  font-weight: 600;
+  border: 1px solid var(--gold);
+  border-radius: 10px;
+  padding: 10px;
+  margin-top: 10px;
+  cursor: pointer;
+  transition: 0.25s;
+}
+
+
+.answers button:hover:not(.correct):not(.wrong) {
+  animation: blink 0.4s ease-in-out infinite alternate;
+}
+
+@keyframes blink {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0.8; transform: scale(1.05); }
+}
+
+/* tačan i netačan odgovor */
+.answers button.correct {
+  background: #16a34a !important; /* svijetlozelena */
+}
+.answers button.wrong {
+  background: #dc2626 !important; /* crvena */
+}
+
+
+/* === ANIMACIJE === */
+@keyframes fadeInBg { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fadeInCard { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+
+/* === DODATNI TEKST === */
+
+.waitMsg{color:var(--gold);font-weight:600;margin-top:4px}
+.signature {
+  margin-top: 35px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.author-name {
+  font-style: italic;
+  font-weight: normal;
+  font-size: 12px;
+}
+
+.input-box input {
+  width: 100%;
+  padding: 10px;
+  border-radius: 10px;
+  border: 2px solid #00b300;  /* zelena ivica */
+  background: rgba(0,255,0,0.15); /* meka zelena pozadina */
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  outline: none;
+  margin-bottom: 8px;
+}
+
+input::placeholder {
+  color: #9fb0c6;
+  font-style: italic;
+}
+
+/* === IMENA IGRAČA === */
+.player-name-x {
+  color: #1e90ff;
+  font-weight: 800;
+  font-size: 20px;
+}
+.player-name-o {
+  color: #22c55e;
+  font-weight: 800;
+  font-size: 20px;
+}
+
+/* 🟦 I 🟩 BOJE IMENA U REZULTATIMA */
+.player-x {
+  color: var(--x-color) !important;
+  font-weight: 800;
+}
+.player-o {
+  color: var(--o-color) !important;
+  font-weight: 800;
+}
+
+/* === OKVIR REZULTATA — zajednički okvir === */
+.score-container {
+  border: 2px solid #fff;
+  border-radius: 16px;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.07);
+  margin: 8px auto;
+  width: 100%;         /* 🔹 širina prema ekranu, ne prema roditelju */
+  max-width: none;     /* 🔹 ukida ograničenje širine */
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.layout {
+  display: flex;
+  gap: 30px;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.left-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* pojedinačne linije unutar okvira */
+.score-item {
+  display: flex;
+  justify-content: space-between;
+  font-size: 16px;
+  font-weight: 700;
+  border-bottom: 2px solid #fff;
+  padding-bottom: 4px;
+}
+
+.score-item:last-child {
+  border-bottom: none;
+}
+
+/* brojevi podvučeni blago */
+.player-score {
+  text-decoration: underline;
+}
+
+/* === MOBILNI IZGLED === */
+@media (max-width: 768px) {
+  button, input[type="text"], input[type="number"] { font-size: 20px; }
+  .player-name-x, .player-name-o, .score, .draws { font-size: 22px; }
+
+  .layout {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 25px;
+    width: 100%;
+  }
+
+  .board {
+    width: 90vw;
+    max-width: 400px;
+    height: 90vw;
+    max-height: 400px;
+  }
+
+  .cell { font-size: 14vw; }
+  .panel { width: 90%; max-width: 400px; }
+
+
+@media (max-width: 768px) {
+  .score-container {
+    width: min(90vw, 340px);
+    margin: 12px auto;
+    border: 2px solid #fff;
+    border-radius: 16px;
+    padding: 10px 14px;
+    background: rgba(255, 255, 255, 0.07);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    text-align: center;
+    box-sizing: border-box;
+  }
+
+  .score-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 20px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-bottom: 2px solid #fff;
+}
+
+.score-item:last-child {
+  border-bottom: none;
+}
+
+.player-score,
+.draws {
+  text-align: right;
+  padding-left: 14px;
+  min-width: 35px;
+}
+
+}
+
+
+  .modal {
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 40px;
+  }
+  .modal-card {
+    width: 92vw;
+    max-width: 460px;
+    padding: 25px 20px;
+  }
+  .modal-question {
+    font-size: 32px;
+    margin-bottom: 20px;
+  }
+  .answers button {
+    font-size: 26px;
+    padding: 14px;
+  }
+}
+
+/* === CUSTOM ALERT === */
+.alert-box {
+  position: fixed;
+  inset: 0;
+  display: none;
+  justify-content: center;
+  align-items: center;
+  background: rgba(0,0,0,0.75);
+  z-index: 9999;
+  animation: fadeInBg 0.3s ease forwards;
+}
+
+.alert-content {
+  background: #0f3d22;
+  border: 2px solid #ffd700;
+  border-radius: 18px;
+  padding: 25px 35px;
+  text-align: center;
+  color: #ffd700;
+  font-size: 24px;
+  font-weight: 700;
+  max-width: 80%;
+  min-width: 240px;   /* ✅ minimalna širina */
+  min-height: 120px;  /* ✅ minimalna visina */
+  display: flex;       /* centriranje sadržaja unutar */
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  word-wrap: break-word;
+  box-shadow: 0 0 18px rgba(255,215,0,0.3);
+  animation: fadeInCard 0.35s ease-out forwards;
+  transform: scale(0.9);
+  opacity: 0;
+}
+
+
+
+/* Dugme "U REDU" */
+.alert-content button {
+  margin-top: 18px;
+  background: #ffd700;
+  color: #0f223d;
+  border: none;
+  border-radius: 12px;
+  font-size: 20px;
+  font-weight: 700;
+  padding: 8px 25px;
+  cursor: pointer;
+  transition: 0.25s;
+}
+
+.alert-content button:hover {
+  background: #ffe766;
+  transform: scale(1.05);
+}
+
+/* Efekti pojavljivanja */
+@keyframes fadeInBg {
+  from { opacity: 0; } 
+  to { opacity: 1; }
+}
+
+@keyframes fadeInCard {
+  from { opacity: 0; transform: scale(0.9); } 
+  to { opacity: 1; transform: scale(1); }
+}
+
+</style>
+
+
+</head>
+<body>
+<!-- 🌟 CUSTOM ALERT -->
+<div id="customAlert" class="alert-box">
+  <div class="alert-content">
+    <p id="alertMessage"></p>
+    <button onclick="closeAlert()">U REDU</button>
+  </div>
+</div>
+
+
+  <!-- 🕌 NASLOV STRANICE -->
+  <h1 id="pageTitle">DRUGI NIVO MEKTEBA</h1>
+
+  <!-- 🔥 FIREBASE BIBLIOTEKE -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+
+ 
+
+  <!-- 🧩 GLAVNI RASPORED: TABLA + DESNI PANEL -->
+<div class="layout">
+
+  <!-- 🔹 LIJEVA KOLONA: tabla + poruka -->
+  <div class="left-side">
+   <!-- 🎯 STATUS IGRE -->
+  <div class="status">
+    Na potezu: <strong id="turnDisplay" style="color:var(--x-color)">Igrač X</strong>
+  </div>
+    <div id="board" class="board"></div>
+
+    <!-- ℹ️ INFO PORUKA ISPRAVNO ISPOD TABLE -->
+    <div id="info" class="infoMsg">Niste povezani</div>
+  </div>
+
+  <!-- 🔹 DESNI PANEL -->
+  <div class="panel">
+
+    <div class="input-box">
+      <div class="label">Upiši ime i oznaku sobe</div>
+      <input id="nameInput" placeholder="IME">
+      <input id="roomInput" placeholder="OZNAKA SOBE">
+      <button id="joinBtn">PRIDRUŽI SE</button>
+    </div>
+
+    <div class="score-container">
+      <div class="score-item">
+        <span class="player-x" id="xName">Igrač X</span>
+        <span class="player-score" id="xScore">0</span>
+      </div>
+      <div class="score-item">
+        <span class="player-o" id="oName">Igrač O</span>
+        <span class="player-score" id="oScore">0</span>
+      </div>
+      <div class="score-item">
+        <span>Neriješeno</span>
+        <span class="draws" id="draws">0</span>
+      </div>
+    </div>
+
+    <button id="newGameBtn">Nova partija</button>
+
+    <div id="waitMessage" class="waitMsg" style="display:none">
+      ⏳ Sačekaj da protivnik završi svoj potez
+    </div>
+
+    <div class="signature">
+      <div>Priredio:</div>
+      <div class="author-name">Sakib ef. Đonlagić</div>
+    </div>
+
+ 
+    </div><!-- /panel -->
+
+  </div><!-- /layout -->
+
+  <!-- 🌙 OVERLAY BISMILLAH -->
+  <div id="bismillahOverlay">
+    <div class="bismillah-text">
+      <div class="mosque">🕌</div>
+      <div class="shine">POČNIMO SA BISMILOM!</div>
+      <div>Neka pobijedi bolji!</div>
+    </div>
+  </div>
+  
+
+<style>
+ /* === BISMILLAH OVERLAY STIL — ublažen efekat === */
+#bismillahOverlay {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at center, #0f4d2c 0%, #001a0d 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  z-index: 9999;
+  font-family: "Poppins", sans-serif;
+  color: #fff;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-align: center;
+  opacity: 0;
+  animation: fadeInOut 4.5s ease forwards;
+}
+
+.bismillah-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* 🕌 Ikonica džamije — mekši sjaj */
+.mosque {
+  font-size: 60px;
+  margin-bottom: 15px;
+  color: #e6c35c;
+  text-shadow: 0 0 6px rgba(255, 215, 0, 0.4), 0 0 12px rgba(255, 215, 0, 0.3);
+  animation: zoomIn 1.2s ease-out, float 3s ease-in-out infinite 1.2s;
+}
+
+/* 🌟 Bismillah tekst — blaga zlatna nijansa i mekši sjaj */
+.shine {
+  color: #e6c35c;
+  margin-bottom: 10px;
+  text-shadow: 0 0 5px rgba(255, 215, 0, 0.3),
+               0 0 10px rgba(255, 215, 0, 0.2);
+}
+
+/* ✨ Tekst ispod — lagani zlatni odsjaj */
+.bismillah-text div:last-child {
+  color: #f7e7a1;
+  text-shadow: 0 0 4px rgba(255, 215, 0, 0.3);
+}
+
+/* 🔹 Animacije (isti ritam, ali bez jakog sjaja) */
+@keyframes fadeInOut {
+  0% { opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes zoomIn {
+  0% { transform: scale(0.7); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+</style>
+
+<script>
+  // Automatski uklanja overlay nakon završene animacije
+  window.addEventListener("load", () => {
+    const overlay = document.getElementById("bismillahOverlay");
+    setTimeout(() => {
+      if (overlay) overlay.style.display = "none";
+    }, 4500);
+  });
+</script>
+<!-- === KRAJ OVERLAYA === -->
+
+
+
+<!-- KVIZ MODAL -->
+<div id="quizModal" class="modal">
+  <div class="modal-card">
+    <div id="modalQuestion" class="modal-question"></div>
+    <div id="modalAnswers" class="answers"></div>
+   
+  </div>
+</div>
+<!-- === CUSTOM ALERT === -->
+<div id="customAlert" class="alert-overlay" style="display:none;">
+  <div class="alert-box">
+    <div id="alertMessage"></div>
+    <button onclick="closeAlert()">OK</button>
+  </div>
+</div>
+
+<script>
+  // === CUSTOM ALERT FUNKCIJE ===
+function showAlert(message) {
+  document.getElementById("alertMessage").textContent = message;
+  document.getElementById("customAlert").style.display = "flex";
+}
+
+function closeAlert() {
+  document.getElementById("customAlert").style.display = "none";
+}
+</script>
+
+<script>
+// ==================== FIREBASE CONFIG - OVDJE ZALIJEPITI SVOJ FIREBASE CONFIG ====================
+// ==================== FIREBASE CONFIG ====================
+const firebaseConfig = {
+  apiKey: "AIzaSyCTqbTWL6rIVyR9u6bzsBKuqipQ1ezgNKU",
+  authDomain: "mektebski-x-o.firebaseapp.com",
+  databaseURL: "https://mektebski-x-o-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "mektebski-x-o",
+  storageBucket: "mektebski-x-o.appspot.com",
+  messagingSenderId: "1060297593359",
+  appId: "1:1060297593359:web:140302e01aeee458eac97a",
+  measurementId: "G-JH58XM820Q"
+};
+
+// 🔹 Pokretanje Firebase-a
+if (!firebaseConfig.apiKey) {
+  console.warn('Firebase config nije postavljen. Zalijepite svoj firebaseConfig u kod.');
+}
+
+try {
+  firebase.initializeApp(firebaseConfig);
+} catch (e) {
+  // ako je već inicijalizovan, preskoči
+}
+
+const db = (firebase.apps && firebase.apps.length) ? firebase.database() : null;
+
+// === OVERLAY POBJEDNIK ===
+window.addEventListener("load", () => {
+  const gameRef = firebase.database().ref("game"); // promijeni ako koristiš drugi čvor
+
+  gameRef.child("winner").on("value", snap => {
+    const winner = snap.val();
+    if (!winner) return;
+
+    const overlay = document.getElementById("winnerOverlay");
+    const winnerName = document.getElementById("winnerName");
+
+    winnerName.textContent = "POBJEDNIK JE " + winner.toUpperCase() + "!";
+    overlay.style.display = "flex";
+
+    // nestane nakon 5 sekundi
+    setTimeout(() => {
+      overlay.style.display = "none";
+    }, 5000);
+  });
+});
+
+// 🔹 Pitanja za kviz
+const defaultQuestions = [
+{q:"Prvi čovjek na Zemlji",a:["Ibrahim a.s.","Nuh a.s.","Adem a.s."],correct:2},
+{q:"Prva žena na Zemlji",a:["Halima","Hatidža","Hava"],correct:2},
+{q:"Šejtan koji je odbio učiniti sedždu Ademu a.s. zvao se",a:["Il'jas","Idris","Iblis"],correct:2},
+{q:"Iblis je prokleta zato",a:["što je odbio učiniti sedždu Ademu a.s.","što je stvoren od vatre","što je smatrao sebe vrijednijim od Adema a.s."],correct:0},
+{q:"Adem a.s. i h Hava su u početku živjeli",a:["u Džennetu","na planini","u pećini"],correct:0},
+{q:"Adem a.s. i h Hava prvi puta na Zemlji su se sreli",a:["na Arefatu","u Indiji","pored Kabe"],correct:0},
+{q:"Adem a.s. je stvoren od",a:["zemlje","svjetlosti","majmuna"],correct:0},
+{q:"Nakon učinjenog grijeha Adem a.s. i h Hava su se ",a:["uzoholili","pokajali","optuživali"],correct:1},
+{q:"Nakon počinjenog grijeha Iblis se",a:["pokajao","uzoholio","rasplakao"],correct:1},
+{q:"Imanskih šarta ima",a:["šest","pet","dvanaest"],correct:0},
+{q:"Amentu billahi je",a:["1. imanski šart","1. islamski šart","1. namaski rukn"],correct:0},
+{q:"Allah dž.š. ima",a:["99 imena","14 imena","100 imena"],correct:0},
+{q:"Vlastito Božije ime je",a:["Er-Rahman","Bog","Allah"],correct:2},
+{q:"Allahovih svojstava ima ukupno",a:["14","8","6"],correct:0},
+{q:"Ličnih Allahovih svojstava ima",a:["6","8","14"],correct:0},
+{q:"Svojstava Allahovog savršenstva ima",a:["14","6","8"],correct:2},
+{q:"Svojstva Allahovog Bića (lična Allahova svojstva)",a:["El-esmaul- husna","Es-sifatus- subutijje","Es-sifatuz- zatijje"],correct:2},
+{q:"Svojstva Allahovog savršenstva",a:["Es-sifatul- aklijje","Es-sifatuz- zatijje","Es-sifatus- subutijje"],correct:2},
+{q:"U Es-sifatuz- zatijje se ubraja",a:["Besar","Hajat","Vudžud"],correct:2},
+{q:"U Es-sifatuz- zatijje se ubraja",a:["'Ilm","Kelam","Vahdanijjet"],correct:2},
+{q:"U Es-sifatus- subutijje se ubraja",a:["Beka","Kidem","Hajat"],correct:2},
+{q:"U Es-sifatuz- zatijje se ubraja",a:["Kudret","Kelam","Kidem"],correct:2},
+{q:"U Es-sifatuz- zatijje se ubraja",a:["Kudret","Besar","Beka"],correct:2},
+{q:"U Es-sifatus- subutijje se ubraja",a:["Beka","Vahdanijjet","'Ilm"],correct:2},
+{q:"U Es-sifatus- subutijje se ubraja",a:["Beka","Kidem","Kudret"],correct:2},
+{q:"U Es-sifatus- subutijje se ubraja",a:["Beka","Kidem","Besar"],correct:2},
+{q:"U Es-sifatus- subutijje se ubraja",a:["Vudžud","Kidem","Tekvin"],correct:2},
+{q:"U Es-sifatus- subutijje se ubraja",a:["Vudžud","Kidem","Kelam"],correct:2},
+{q:"U Es-sifatus- subutijje se ubraja",a:["Vudžud","Beka","Sem'"],correct:2},
+{q:"U Es-sifatus- subutijje se ubraja",a:["Kidem","Vahdanijet","Iradet"],correct:2},
+{q:"Allahovo dž.š. svojstvo: ‘Allah ima i postoji’",a:["Vudžud","Vahdanijjet","Vudžub"],correct:0},
+{q:"Allahovo dž.š. svojstvo: ‘Allah je jedan’",a:["Vahdanijjet","Vudžud","Kidem"],correct:0},
+{q:"Sura koja je u cijelosti posvećena Allahovoj jednoći",a:["El-Kafirun","El-Fatiha","El-Ihlas"],correct:2},
+{q:"Božije ime je u Kur'anu spomenuto",a:["2698 puta","2968 puta","1698 puta"],correct:0},
+{q:"Allahovo dž.š. svojstvo: ‘Allah je oduvijek’",a:["Kidem","Kelam","Beka"],correct:0},
+{q:"Allahovo dž.š. svojstvo: ‘Allah je zauvijek’",a:["Beka","Besar","Kidem"],correct:0},
+{q:"Allahovo dž.š. svojstvo: ‘Allah živi Svojim životom’",a:["Hajat","Iradet","Kudret"],correct:0},
+{q:"Allahovo dž.š. svojstvo: ‘Allah sve zna’",a:["'Ilm","Sem'","Iradet"],correct:0},
+{q:"Allahovo dž.š. svojstvo: ‘Allah sve čuje’",a:["Sem'","'Ilm","Besar"],correct:0},
+{q:"Allahovo dž.š. svojstvo: ‘Allah sve vidi’",a:["Besar","'Ilm","Sem'"],correct:0},
+{q:"Allahovo dž.š. Svojstvo: ‘Allah sve Svojom voljom čini’",a:["Iradet","Besar","Kudret"],correct:0},
+{q:"Allahovo dž.š. svojstvo: ‘Allah sve stvara, uzdržava i rastvara’",a:["Tekvin","Iradet","Kudret"],correct:0},
+{q:"Allahovo dž.š. svojstvo: ‘Allah je svemoćan’",a:["Kudret","Kelam","Iradet"],correct:0},
+{q:"Meleki su stvoreni od",a:["vatre","sjetlosti","vode"],correct:1},
+{q:"Osobina meleka",a:["spavaju","ne griješe","umiru"],correct:1},
+{q:"Osobina meleka",a:["spavaju","ne jedu","rađaju se"],correct:1},
+{q:"Ne mogu nikada pogriješiti",a:["džinni","meleki","šejtani"],correct:1},
+{q:"Stalno griješe",a:["ljudi","džinni","šejtani"],correct:2},
+{q:"Melek - čuvar Dženneta",a:["Ridvan","Malik","Mikail"],correct:0},
+{q:"Melek - čuvar Džehennema",a:["Malik","Mikail","Ridvan"],correct:0},
+{q:"Melek - zadužen za prirodne pojave",a:["Mikail","Malik","Ridvan"],correct:0},
+{q:"Melek - zadužen za puhanje u sur",a:["Israfil","Mikail","Israil"],correct:0},
+{q:"Melek - donosilac objava",a:["Džebrail","Azrail","Ridvan"],correct:0},
+{q:"Melek smrti",a:["Džebrail","Azrail","Munkir i nekir"],correct:1},
+{q:"Meleki Časni pisari",a:["Azrail","Kiramun katibun","Munkir i Nekir"],correct:1},
+{q:"Meleki Ispitivači u kaburu",a:["Kiramun katibun","Munkir i Nekir","Harut i Marut"],correct:1},
+{q:"Vođa šejtana je",a:["Il'jas","Idris","Iblis"],correct:2},
+{q:"Džinni su stvoreni od",a:["vatre","vode","sjetlosti"],correct:0},
+{q:"Ve kutubihi je",a:["3. islamski šart","2. imanski šart","3. imanski šart"],correct:2},
+{q:"Musau a.s. je objavljen",a:["Zebur","Tevrat","Indžil"],correct:1},
+{q:"Isau a.s. je objavljen",a:["Indžil","Zebur","Tevrat"],correct:0},
+{q:"Velike Allahove dž.š. objave zovu se",a:["suhufi","resuli","kitabi"],correct:2},
+{q:"Male Allahove dž.š. objave zove se",a:["suhufi","sufare","kitabi"],correct:0},
+{q:"Prva velika Allahova objava",a:["Indžil","Zebur","Tevrat"],correct:2},
+{q:"Davudu a.s. je objavljen",a:["Zebur","Tevrat","Indžil"],correct:0},
+{q:"Jedina objava koja je sačuvana u orginalu",a:["Kur'an","Zebur","Indžil"],correct:0},
+{q:"Poslanik kojem su objavljeni suhufi",a:["Davud a.s.","Sulejman a.s.","Ibrahim a.s."],correct:2},
+{q:"Poslanik kojem su objavljeni suhufi",a:["Ismail a.s.","Jusuf a.s.","Šit a.s."],correct:2},
+{q:"Poslanik kojem su objavljeni suhufi",a:["Salih a.s.","Il'jas a.s.","Musa a.s."],correct:2},
+{q:"Poslanik kojem je objavljen i kitab i suhufi",a:["Davud a.s.","Isa a.s.","Musa a.s."],correct:2},
+{q:"Poslanik kojem su objavljeni suhufi",a:["Isa a.s.","Nuh a.s.","Idris a.s."],correct:2},
+{q:"Poslanik kojem je objavljeno pedeset suhufa",a:["Idris a.s.","Musa a.s.","Šit a.s."],correct:2},
+{q:"Poslanik kojem je objavljeno trideset suhufa",a:["Ibrahim a.s.","Šit a.s.","Idris a.s."],correct:2},
+{q:"Objavljeno je ukupno",a:["50 suhufa","100 suhufa","30 suhufa"],correct:1},
+{q:"Objava Kur'ana je trajala ukupno",a:["10 godina","23 godine","13 godina"],correct:1},
+{q:"Objava Kur'ana u Mekki je trajala",a:["10 godina","13 godina","23 godine"],correct:1},
+{q:"Objava Kur'ana u Medini je trajala",a:["13 godina","10 godina","23 godine"],correct:1},
+{q:"Džuz je dio Kur'ana od",a:["20 stranica","10 stranica","30 stranica"],correct:0},
+{q:"Objava Kur'ana je počela na brdu",a:["Hira","Nur","Džudij"],correct:1},
+{q:"Objava Kur'ana je počela u pećini",a:["Nur","Hira","Sevr"],correct:1},
+{q:"Objava Kur'ana je počela u mjesecu",a:["muharremu","ramazanu","rebiul- evvelu"],correct:1},
+{q:"Objava Kur'ana je počela u noći",a:["Lejletul- berat","Lejletul- kadr","Lejletur- regaib"],correct:1},
+{q:"Objava Kur'ana je počela",a:["622. god.","610. god.","632. god."],correct:1},
+{q:"Kur'an sadrži",a:["114 sura","141 suru","144 sura"],correct:0},
+{q:"Kur'an sadrži",a:["6236 ajeta","2636 ajeta","3236 ajeta"],correct:0},
+{q:"Kur'an je podijeljen na",a:["30 džuzeva","20 džuzeva","15 džuzeve"],correct:0},
+{q:"Četvrti imanski šart je (izaberi tačno napisano)",a:["ve rusulihi","ve resulihi","ve rusuljehu"],correct:0},
+{q:"Allahov poslanik koji se bavio šivenjem",a:["Idris a.s.","Davud a.s.","Sulejman a.s."],correct:0},
+{q:"Allahov poslanik koji je pravio štitove",a:["Davud a.s.","Idris a.s.","Sulejman a.s."],correct:0},
+{q:"Allahov poslanik koji je bio tesar",a:["Isa a.s.","Idris a.s.","Davud a.s."],correct:0},
+{q:"Allahov poslanik koji se bavio gradnjom",a:["Sulejman a.s.","Davud a.s.","Isa a.s."],correct:0},
+{q:"Allahov poslanik bio pastir a kasnije trgovac",a:["Muhammed a.s.","Davud a.s.","Sulejman a.s."],correct:0},
+{q:"Slovo se na arapskom jeziku kaže",a:["sura","ajet","harf"],correct:2},
+{q:"Rečenica (znak) se na arapskom jeziku kaže",a:["džuz","sura","ajet"],correct:2},
+{q:"Poglavlje se na arapskom jeziku kaže",a:["džuz","ajet","sura"],correct:2},
+{q:"Isa a.s. i Jahja a.s. su bili",a:["tečići","amidžići","dajdžići"],correct:0},
+{q:"Otac Jahjaa a.s. je bio",a:["Zul-kifl a.s.","Zekerija a.s.","Zul-karnejn"],correct:1},
+{q:"Sulejman a.s. je Davudu a.s. bio",a:["bratić","otac","sin"],correct:2},
+{q:"Amidža Luta a.s. je bio",a:["Ibrahim a.s.","Ishak a.s.","Jakub a.s."],correct:0},
+{q:"Sin Ibrahima a.s. je bio",a:["Lut a.s.","Jakub a.s.","Ishak a.s."],correct:2},
+{q:"Sin Jakuba a.s. je bio",a:["Ismail a.s.","Ishak a.s.","Jusuf a.s."],correct:2},
+{q:"Brat Ishaka a.s. je bio",a:["Ismail a.s.","Harun a.s.","Davud a.s."],correct:0},
+{q:"Koji od poslanike nije od Ulul-azm",a:["Ismail a.s.","Nuh a.s.","Isa a.s."],correct:0},
+{q:"Odredi poslanika koji je od Ulul-azm",a:["Idris a.s.","Ibrahim a.s.","Ismail a.s."],correct:1},
+{q:"Odredi poslanika koji je od Ulul-azm",a:["Jahja a.s.","Muhammed a.s.","Ishak a.s."],correct:1},
+{q:"U Kur'anu je imenom spomenuto",a:["250 poslanika","50 poslanika","25 poslanika"],correct:2},
+{q:"Predaje spominju da je bilo",a:["25 poslanika","100 000 poslanika","124 000 poslanika"],correct:2},
+{q:"Brat Musaa a.s. je bio",a:["Harun a.s.","Ismail a.s.","Šuajb a.s."],correct:0},
+{q:"Majka Muhammeda a.s. je umrla",a:["kada je imao 6 godina","kada je imao 4 godine","kada je imao 8 godina"],correct:0},
+{q:"Muhammed a.s. je kod Ebu Taliba ostao do",a:["40. godine","25. godine","33. godine"],correct:1},
+{q:"Tajno pozivanje u islam je trajalo",a:["2 godine","4 godine","3 godine"],correct:2},
+{q:"Muhammed a.s. je na Ahiret preselio u svojoj",a:["55. godini","63. godini","66. godini"],correct:1},
+{q:"Muhammed a.s. je preselio na ahiret",a:["630. godine","632. godine","634. godine"],correct:1},
+{q:"Izaberi tačno napisano!",a:["Vel jevmil ahiri","Ve jevmi ahiri","Vel jeumi akiri"],correct:0},
+{q:"Ovaj svijet se zove",a:["Ahiret","Dunjaluk","Berzeh"],correct:1},
+{q:"Budući svijet se zove",a:["Ahiret","Berzeh","Kijamet"],correct:0},
+{q:"Mjesto na Ahiretu gdje će vjernici uživati",a:["Džehennem","Džennet","Kijamet"],correct:1},
+{q:"Mjesto na Ahiretu gdje će nevjernici ispaštati",a:["Džennet","Džehennem","Džehennet"],correct:1},
+{q:"El - Kafirun znači",a:["nevjernici","griješnici","licemjeri"],correct:0},
+{q:"U Džennet se može ući samo zahvaljujući",a:["svojoj porodici","svojim djelima","Allahovoj milosti"],correct:2},
+{q:"Rog u koji će puhnuti israfil",a:["Mizan","Nur","Sur"],correct:2},
+{q:"Ploča pomno čuvana",a:["Levhi- mahsus","Lehvi- mahzuf","Levhi- mahfuz"],correct:2},
+{q:"Zagrobni život se zove",a:["Kijamet","Ahiret","Berzeh"],correct:2},
+{q:"El - Kevser znači",a:["mnogo dobro","bez pomena","kurban"],correct:0},
+{q:"El - Ma'un znači",a:["davanje u naruč","poricanje","mnogo dobro"],correct:0},
+{q:"Kurejš je ime za",a:["pleme Muhammeda a.s.","porodicu Muhammeda a.s.","mušrike iz Mekke"],correct:0},
+{q:"Kada će biti Sudnji dan to zna",a:["samo Allah dž.š.","Allah dž.š. i meleki","Allah dž.š. i poslanici"],correct:0},
+{q:"Najkraća sura u kur'anu je",a:["Rabbi Jessir","El-Kevser","El-Asr"],correct:1},
+{q:"Izgovoriti Kelime-i šehadet je",a:["1. islamski šart","1. imanski šart","1. namaski rukn"],correct:0},
+{q:"Kelime-i šehadet se sastoji od",a:["dva dijela","jednog dijela","tri dijela"],correct:0},
+{q:"Muhammed a.s. je rekao: ‘Namaz je...",a:["ogledalo vjere","stub vjere","kapija vjere"],correct:1},
+{q:"Klanjati pet dnevnih namaza je",a:["2. islamski šart","2. imanski šart","3. imanski šart"],correct:0},
+{q:"Ne ubraja se u pet dnevnih namaza",a:["podne","džuma","ikindija"],correct:1},
+{q:"Namaz će pokvariti",a:["glasno učenje","glasno smijanje","brisanje znoja"],correct:1},
+{q:"Namaz neće pokvariti",a:["progovaranje","plač iz pobožnosti","prihvatanje selama"],correct:1},
+{q:"‘Vama - vaša vjera, a meni - moja!’ je prijevod iz sure",a:["El – Kafirun","El – Kevser","El – Ma'un"],correct:0},
+{q:"‘zato se Gospodaru svome moli i kurban kolji’  je prijevod iz sure",a:["El – Kevser","El – Ma'un","Kurejš"],correct:0},
+{q:"‘neka se oni Gospodaru ovoga hrama klanjaju’ je prijevod iz sure",a:["Kurejš","El – Kafirun","El – Ma'un"],correct:0},
+{q:"Sedžda kojom se ispravljaju neki propusti u namaza",a:["sedžda-i šukr","sedžda-i tilavet","sehvi sedžda"],correct:2},
+{q:"Sehvi – sedžda se neće činiti ako greškom ne proučimo",a:["Et-tehijjatu","Fatihu","Subhaneke"],correct:2},
+{q:"Namazi koji se naklanjavaju",a:["džuma - namaz","farzovi dnevnih namaza","bajram - namaz"],correct:1},
+{q:"Namaz koji se naklanjava",a:["suneti dnevnih namaza","vitr - namaz","bajram - namaz"],correct:1},
+{q:"Propušteni namaz naziva se",a:["fidja","vaktija","faita"],correct:2},
+{q:"Sunneti koji se u određeno vrijeme mogu naklanjati",a:["akšamski sunneti","ikindijski sunneti","sabahski sunneti"],correct:2},
+{q:"Namaz čije je vrijeme u toku naziva se",a:["faita","vaktija","fidja"],correct:1},
+{q:"Naknadno obavljanje islamske dužnosti",a:["eda'un","kada'un","kaderun"],correct:1},
+{q:"Obavljanje islamske dužnosti na vrijeme",a:["kada'un","eda'un","kaderun"],correct:1},
+{q:"Zajedničko klanjanje namaza",a:["džamija","džuma","džemat"],correct:2},
+{q:"U osnovi za formiranje džemata potrebno je najmanje",a:["tri osobe","pet osoba","dvije osobe"],correct:2},
+{q:"Za klanjanje džume - namaza potrebno je (osim imama) najmanje",a:["deset osoba","pet osoba","tri osobe"],correct:2},
+{q:"Naknadno obavljanje islamske dužnosti",a:["eda'un","kada'un","kaderun"],correct:1},
+{q:"Osoba koja predvodi džemat naziva se",a:["hodža","imam","efendija"],correct:1},
+{q:"Osoba koja klanja za drugim u džematu naziva se",a:["mutevelija","muktedija","hadžija"],correct:1},
+{q:"Red klanjača u namazu naziva se",a:["sa'j","sef","saff"],correct:2},
+{q:"Muktedije u namazu ne uče",a:["Subhaneke","Fatihu","Et-tehijjatu"],correct:1},
+{q:"Muktedije u namazu ne uče",a:["Kunut - dovu","suru","salavate"],correct:1},
+{q:"Namaz koji se može klanjati i u džematu i pojedinačno",a:["džuma","teravija","dženaza"],correct:1},
+{q:"Namaz koji se može klanjati samo pojedinačno",a:["kijamul - lejl","sunet dnevnih namaza","namaz za kišu"],correct:1},
+{q:"Nagrada za namaz u džematu je veća od pojedinačnog za",a:["10 puta","25 puta","100 puta"],correct:1},
+{q:"Muktedija koji zakasni na neki rekat ",a:["mudrik","mesbuk ","misvak "],correct:1},
+{q:"Muktedija koji cijeli namaz klanja u džematu zove se",a:["mesbuk","mudrik","mubarek"],correct:1},
+{q:"Postiti mjesec ramazan je",a:["2. imanski šart","3. imanski šart","3. islamski šart"],correct:2},
+{q:"Vrijeme pripreme za post, kada se jede zove se",a:["sihir","imsak","sehur"],correct:2},
+{q:"Vrijeme završetka posta",a:["ifrat","imsak","iftar"],correct:2},
+{q:"Poslanik a.s. preporučuje, da ako je neko u mogućnosti da se iftari",a:["maslinom","smokvom","hurmom"],correct:2},
+{q:"Trenutak početka posta",a:["misvak","sehur","imsak"],correct:2},
+{q:"Boravak u džamiji zadnjih deset dana ramazana radi ibadeta ",a:["i'tikaf","ittifak","iftar"],correct:0},
+{q:"Zajedničko učenje Kur'ana u džamiji po jedan džuz svakog dana ",a:["tribina","i'tikaf","mukabela"],correct:2},
+{q:"Dova za iftar počinje riječima: ‘Allahumme inni leke..",a:["sumtu","amentu","eftartu"],correct:0},
+{q:"Propis koji se vezuje za kraj ramazana",a:["keffaret","zekat","sadekatul - fitr"],correct:2},
+{q:"Davati zekat je",a:["4. islamski šart","3. islamski šart","4. imanski šart"],correct:0},
+{q:"Zekat je propisan",a:["3. god. poslije hidžre","2. god. prije hidžre","2. god. poslije hidžre"],correct:2},
+{q:"Izaberi nastavak hadisa ‘Osigurajte svoje imetke..",a:["izdvajanjem zekata","klanjanjem namaza","lancima i katancima"],correct:0},
+{q:"Nisab u zlatu iznosi",a:["96,1 grama","91,6 grama","250 grama"],correct:1},
+{q:"Osoba koja zaniječe dužnost davanja zekata, čini",a:["mali grijeh","teški grijeh","veliki grijeh"],correct:1},
+{q:"Zekat se u Kur'ani Kerimu najčešće pominje",a:["sa postom","sa hadžom","sa namazom"],correct:2},
+{q:"Imućna osoba koja, zbog škrtosti, ne daje zekat čini",a:["veliki grijeh","teški grijeh","mali grijeh"],correct:0},
+{q:"Zekat se ne daje na",a:["krupnu i sitnu stoku","zlato, srebro i novac","mašine i alat za rad"],correct:2},
+{q:"Šta ne spada u ličnu higijenu?",a:["pranje ruku","češljanje","lakiranje noktiju"],correct:2},
+{q:"Šta se ne smatra nečistoćom koja sprečava namaz?",a:["krv","gnoj","znoj"],correct:2},
+{q:"Određena količina imovine koja obavezuje vlasnika na davanje zekata",a:["bejtul - mal","nisab","nisan"],correct:1},
+{q:"Sredstva od zekata prikupljaju se u",a:["medrese","bejtul - hal","bejtul - mal"],correct:2},
+{q:"Nije od farzove hadža",a:["stajanje na Arefatu","sa'j između Safe i Merve","tavaf oko Kabe"],correct:1},
+{q:"Obaviti hadždž je",a:["4. islamski šart","5. islamski šart","5. imanski šart"],correct:1},
+{q:"Na Arefatu se boravi",a:["10. zul - hidžeta","9. zul - hidžeta","8. zul - hidžeta"],correct:1},
+{q:"Naziv za obavezno obilaženje oko Kabe ",a:["tavafus - sadr","tavafuz - zijare","tavaful - veda'a"],correct:1},
+{q:"Naziv za obavezno obilaženje oko Kabe ",a:["tavafus - sadr","tavaful - ifada","tavaful - kudum"],correct:1},
+{q:"Za onog ko je u mogućnosti, hadž je u životu obavezan",a:["tri puta","svake godine","jedanput"],correct:2},
+{q:"Jedan tavaf oko Kabe se sastoji od",a:["sedam krugova","devet krugova","pet krugova"],correct:0},
+{q:"Pravu vrijednost zdravlja zna najbolje",a:["zdrava osoba","stara osoba","bolesna osoba"],correct:2},
+{q:"Meleki berićeta (blagoslova) ne ulaze u kuće u kojima se nalazi",a:["levha","alkohol","mačka"],correct:1},
+{q:"U lijepo ponašanje prije jela se ubraja",a:["oprati zube","proučiti dovu","proučiti Bismillu"],correct:2},
+{q:"U lijepo ponašanje prilikom jela se ubraja: Jesti..",a:["vrelu hranu","lijevom rukom","umjereno"],correct:2},
+{q:"Najviše pažnje od nekoga zaslužuje",a:["otac pa majka","majka pa otac","brat i sestra"],correct:1},
+{q:"Po učenju islama slušati roditelje je",a:["mubah","sunnet","farz"],correct:2},
+{q:"Glavni obredi hadža se obavljaju u mjesecu",a:["zul - hidže","zul - ka'de","muharrem"],correct:0},
+{q:"Naziv za obavezno obilaženje oko Kabe ",a:["tavaful - veda'a","tavaful - ifada","tavaful - kudum"],correct:1},
+{q:"Riječi koje hadžije izgovaraju nakon oblačenja ihrama",a:["telbina","tekbiri","telbija"],correct:2},
+{q:"Ko se ne ubraja u bližu rodbinu?",a:["tetak","amidža","tetka"],correct:0},
+{q:"Podne - namaz ima ukupno",a:["13 rekata","8 rekata","10 rekata"],correct:2},
+{q:"Podnevski sunneti imaju",a:["10 rekata","2 rekata","4 rekata"],correct:2},
+{q:"Podnevski farzi imaju",a:["10 rekata","2 rekata","4 rekata"],correct:2},
+{q:"Podnevski sunsunneti imaju",a:["10 rekata","4 rekata","2 rekata"],correct:2},
+{q:"Na 1. rekatu podnevskih sunneta, farza ili sunsunneta uči se",a:["Bismilla, Fatiha i sure","Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla i Fatiha"],correct:1},
+{q:"Na 2. rekatu podnevskih sunneta, farza ili sunsunneta uči se",a:["Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla, Fatiha i sure","Bismilla i Fatiha"],correct:1},
+{q:"Na 3. i 4. rekatu podnevskih sunneta uči se",a:["Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla, Fatiha i sure","Bismilla i Fatiha"],correct:1},
+{q:"Na 3. i 4. rekatu podnevskih farza uči se",a:["Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla i Fatiha","Bismilla, Fatiha i sure"],correct:1},
+{q:"Na prvom sjedenju podnevskih sunneta uči se",a:["Et-tehijjatu i salavati","Et-tehijjatu","Et-tehijjatu, salavati i dove"],correct:1},
+{q:"Na prvom sjedenju podnevskih farza uči se",a:["Et-tehijjatu i salavati","Et-tehijjatu","Et-tehijjatu, salavati i dove"],correct:1},
+{q:"Tejemmum ima",a:["2 farza","4 farza","3 farza"],correct:2},
+{q:"Potiranje mokrom rukom naziva se",a:["nesh","tejemmum","mesh"],correct:2},
+{q:"Posebna vrsta obuće koja se koristi kao olakšica prilikom abdesta",a:["misvak","mesh","mestve"],correct:2},
+{q:"Putnik može činiti mesh po mestvama",a:["18 sati","24 sata","72 sata"],correct:2},
+{q:"Osoba kod kuće može činiti mesh po mestvama, bez skidanja mestvi",a:["72 sata","24 sata","18 sati"],correct:1},
+{q:"Osoba kod kuće može činiti mesh po zavoju ",a:["24 sata","dok rana ne zacijeli","72 sata"],correct:1},
+{q:"Mesh po mestvama neće biti valjan",a:["ako mestve nisu od kože","ako su mestve poderane","ako su duboke da pokrivaju članke"],correct:1},
+{q:"Koja grupa grijeha ne postoji?",a:["lahki","teški","veliki"],correct:0},
+{q:"Ako se stlno čini neki mali grijeh",a:["postaje veliki grijeh","postaje teški grijeh","ostaje mali grijeh"],correct:0},
+{q:"Grijesi za koje nije predviđena šerijatska kazna",a:["mali","teški","veliki"],correct:0},
+{q:"Grijesi za koje je predviđena kazna ali ne izvode iz vjere",a:["veliki","teški","mali"],correct:0},
+{q:"Grijesi koji izvode počinioca iz vjere",a:["teški","veliki","mali"],correct:0},
+{q:"Odredi mali grijeh!",a:["igre na sreću","slušati ogovaranje","potvaranje"],correct:1},
+{q:"Odredi mali grijeh!",a:["igre na sreću","izostavljati džemat","ogovarati "],correct:1},
+{q:"Odredi veliki grijeh!",a:["kufr","blud","širk"],correct:1},
+{q:"Nevjerovanje u Allaha dž.š. zove se",a:["širk","kufr","riddet"],correct:1},
+{q:"Pripisivanje Allahu dž.š. druga",a:["nifak","kufr","širk"],correct:2},
+{q:"Napuštanje islama",a:["kufr","riddet","nifak"],correct:1},
+{q:"Odredi veliki grijeh!",a:["kufr","ubistvo","slušati ogovaranje"],correct:1},
+{q:"Odredi veliki grijeh!",a:["riddet","neklanjanje","nifak u vjeri"],correct:1},
+{q:"Odredi veliki grijeh!",a:["izostavljati džemat","alkohol","riddet"],correct:1},
+{q:"Odredi veliki grijeh!",a:["širk","igre na sreću","slušati ogovaranje"],correct:1},
+{q:"Odredi teški grijeh!",a:["ubistvo","kufr","blud"],correct:1},
+{q:"Odredi teški grijeh!",a:["ubistvo","širk","blud"],correct:1},
+{q:"Odredi teški grijeh!",a:["neklanjanje","nifak u vjeri","alkohol"],correct:1},
+{q:"Odredi teški grijeh!",a:["neklanjanje","riddet","svinjsko meso"],correct:1},
+{q:"Tvrditi za farzove da nisu obavezni je",a:["mali grijeh","veliki grijeh","teški grijeh"],correct:2},
+{q:"Tvrditi za harame da nisu zabranjeni je",a:["mali grijeh","veliki grijeh","teški grijeh"],correct:2},
+{q:"Najveće posljedice grijeha grješnik će osjetiti",a:["u kaburu","na Sudnjem danu","na samrti"],correct:1},
+{q:"Poslije svake tevbe potrebno je proučiti",a:["Fatihu","Ja-sin","Šehadet"],correct:2},
+{q:"Licemjerstvo u vjeri",a:["nifak","kufr","riddet"],correct:0},
+{q:"Ikindija - namaz ima ukupno",a:["8 rekata","5 rekata","10 rekata"],correct:0},
+{q:"Ikindijski farzi imaju",a:["4 rekata","2 rekata","8 rekata"],correct:0},
+{q:"Na 1. rekatu ikindijskih sunneta i farza uči se",a:["Bismilla, Fatiha i sure","Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla i Fatiha"],correct:1},
+{q:"Na 2. rekatu ikindijskih sunneta i farza uči se",a:["Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla, Fatiha i sure","Bismilla i Fatiha"],correct:1},
+{q:"Na 3. rekatu ikindijskih sunneta uči se",a:["Bismilla, Fatiha i sure","Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla i Fatiha"],correct:1},
+{q:"Na 4. rekatu ikindijskih sunneta uči se",a:["Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla, Fatiha i sure","Bismilla i Fatiha"],correct:1},
+{q:"Na 3. i 4. rekatu ikindijskih farza uči se",a:["Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla i Fatiha","Bismilla, Fatiha i sure"],correct:1},
+{q:"Na prvom sjedenju ikindijskih sunneta uči se",a:["Et-tehijjatu","Et-tehijjatu i salavati","Et-tehijjatu, salavati i dove"],correct:1},
+{q:"Na prvom sjedenju ikindijskih farza uči se",a:["Et-tehijjatu i salavati","Et-tehijjatu","Et-tehijjatu, salavati i dove"],correct:1},
+{q:"Musafir je osoba koja krene u drugo mjesto udaljeno najmanje",a:["150 km","80 km","50 km"],correct:1},
+{q:"Musafir je dužan skraćivati ",a:["farzove od 3 rekata","farzove od 4 rekata","farzove od 2 rekata"],correct:1},
+{q:"Smatraće se musafirom osoba koja u drugom mjestu misli ostati",a:["najduže 3 dana","više od 15 dana","manje od 15 dana"],correct:2},
+{q:"Putnik se na arapskom jeziku kaže",a:["muktedija","mukim","musafir"],correct:2},
+{q:"Osoba kod kuće na arapskom jeziku se kaže",a:["musafir","mukim","mutevelija"],correct:1},
+{q:"Jacija - namaz ima ukupno",a:["13 rekata","8 rekata","10 rekata"],correct:0},
+{q:"Jacijski farzi imaju",a:["4 rekata","2 rekata","3 rekata"],correct:0},
+{q:"Jacijski sunsunneti imaju",a:["2 rekata","4 rekata","3 rekata"],correct:0},
+{q:"Vitr - namaz ima",a:["2 rekata","4 rekata","3 rekata"],correct:2},
+{q:"Na 1. rekatu jacijskih sunneta, farza, sunsunneta ili vitra uči se",a:["Bismilla, Fatiha, sure i Kunut - dova","Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla, Fatiha i sure"],correct:1},
+{q:"Na 2. rekatu jacijskih sunneta, farza, sunsunneta ili vitra uči se",a:["Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla, Fatiha i sure","Bismilla, Fatiha, sure i Kunut - dova"],correct:1},
+{q:"Na 3. rekatu jacijskih sunneta uči se",a:["Bismilla, Fatiha, sure i Kunut - dova","Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla, Fatiha i sure"],correct:1},
+{q:"Na 4. rekatu jacijskih sunneta uči se",a:["Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla, Fatiha i sure","Bismilla i Fatiha"],correct:1},
+{q:"Na 3. i 4. rekatu jacijskih farza uči se",a:["Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla i Fatiha","Bismilla, Fatiha i sure"],correct:1},
+{q:"Na 3. rekatu vitr – namaza uči se",a:["Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla, Fatiha, sure i Kunut - dova","Bismilla, Fatiha i sure"],correct:1},
+{q:"Na prvom sjedenju jacijskih sunneta uči se",a:["Et-tehijjatu","Et-tehijjatu i salavati","Et-tehijjatu, salavati i dove"],correct:1},
+{q:"Na prvom sjedenju vitr – namaza uči se",a:["Et-tehijjatu i salavati","Et-tehijjatu","Et-tehijjatu, salavati i dove"],correct:1},
+{q:"Sabah se na arapskom kaže",a:["magrib","asr","fedžr"],correct:2},
+{q:"Podne se na arapskom kaže",a:["iša'","asr","zuhr"],correct:2},
+{q:"Akšam se na arapskom kaže",a:["magrib","zuhr","fedžr"],correct:0},
+{q:"Jacija se na arapskom kaže",a:["iša'","zuhr","asr"],correct:0},
+{q:"Ikindija na arapskom se kaže",a:["asr","zuhr","magrib"],correct:0},
+{q:"Označi namaz čiji farz nema 4 rekata",a:["jacija","podne","akšam"],correct:2},
+{q:"Označi namaz u kojeg se na 3. rekatu ne uči samo Bismilla i Fatiha",a:["akšamski farz","jacijski farz","vitr - namaz"],correct:2},
+{q:"Na prvom sjedenju uče se i salavati",a:["podnevski sunneti","ikindijski sunneti","vitr - namaz"],correct:1},
+{q:"U kojeg namaza se na stajanju 2, 3, i 4. rekata uči isto?",a:["jacijski farzi","ikindijski sunneti","podnevski sunneti"],correct:2},
+{q:"U kojeg namaza se na stajanju 1. i 3. rekata uči isto?",a:["akšamski farzi","podnevski sunneti","jacijski sunneti"],correct:2},
+{q:"Koji namaz se klanja kao jacijski farz",a:["podnevski farz","akšamski farz","jacijski sunnet"],correct:0},
+{q:"Koji namaz se klanja kao podnevski farz",a:["ikindijski farz","akšamski farz","podnevski sunnet"],correct:0},
+{q:"Džuma – namaza po dužnosti je",a:["farz","vadžib","sunnet"],correct:0},
+{q:"Džuma - namaz je",a:["sedmični namaz","dnevni namaz","mjesečni namaz"],correct:0},
+{q:"Džuma – namaz ima",a:["16 rekata","10 rekata","20 rekata"],correct:0},
+{q:"Džuma - namaz ima",a:["dva ezana i jedan ikamet","jedan ezan i jedan ikamet","dva ezana i dva ikameta"],correct:0},
+{q:"Džumu – namaz je",a:["obavezno klanjati u džematu","obavezno klanjati pojedinačno","lijepo klanjati u džematu"],correct:0},
+{q:"Džumuanski sunneti se klanjaju kao",a:["podnevski sunneti","podnevski farzi","ikindijski sunneti"],correct:0},
+{q:"Džumuanski ahiriz – zuhri se klanjaju kao",a:["podnevski farzi","podnevski sunneti","ikindijski sunneti"],correct:0},
+{q:"Džumuanski farzi se klanjaju kao",a:["sabahski farzi u džematu","podnevski farzi u džematu","ikindijski sunneti"],correct:0},
+{q:"Džuma – namaz nema ",a:["sunsunnet","sunnet","farz"],correct:0},
+{q:"Džumu - namaz može klanjati (nije obavezno)",a:["žena","siromah","student"],correct:0},
+{q:"Predavanje kod džume se obavlja",a:["prije sunneta","poslije farza","prije farza "],correct:2},
+{q:"Hutba kod džume - namaza je",a:["farz","vadžib","sunnet"],correct:0},
+{q:"Predavanje sa minbera naziva se",a:["hitba","ders","hutba"],correct:2},
+{q:"Ramazanski bajram nastupa",a:["1. ša'bana","10. zul - hidžeta","1. ševvala"],correct:2},
+{q:"Kurban - bajram nastupa",a:["10. zul - hidžeta","1. ševvala","10. muharrema"],correct:0},
+{q:"Bajram - namaz je",a:["godišnji namaz","sedmični namaz","mjesečni namaz"],correct:0},
+{q:"Bajram – namaz ima",a:["2 rekata","3 rekata","4 rekata"],correct:0},
+{q:"Vrijeme bajram – namaza je",a:["30 minuta nakon izlaska sunca","45 minuta prije izlaska sunca","45 minuta nakon izlaska sunca"],correct:2},
+{q:"Bajram – namaz po dužnosti je",a:["vadžib","farz","sunnet"],correct:0},
+{q:"Bajram – namaz",a:["nema ezana ni ikameta","nema ezana a ima ikamet","ima ezan a nema ikameta"],correct:0},
+{q:"Dodatni tekbiri kod bajram - namaza, na 1. rekatu se izgovaraju",a:["poslije Subhaneke","poslije sure","prije Subhaneke"],correct:0},
+{q:"Dodatni tekbiri kod bajram - namaza, na 2. rekatu se izgovaraju",a:["poslije sure","poslije Subhaneke","poslije Fatihe"],correct:0},
+{q:"Hutba kod bajram – namaza po dužnosti je",a:["sunnet","vadžib","farz"],correct:0},
+{q:"Kod bajram – namaza ima ukupno dodatnih",a:["6 tekbira","4 tekbira","3 tekbira"],correct:0},
+{q:"Imam kod bajram - namaza kiraet uči",a:["naglas","u sebi","tiho"],correct:0},
+{q:"Ramazanski bajram se na arapskom kaže",a:["ramadan kerim","idul – adha","idul - fitri"],correct:2},
+{q:"Kurban - bajram se na arapskom kaže",a:["idul - adha","idul - fitri","hadž mebrur"],correct:0},
+{q:"Teravih - namaz po dužnosti je",a:["farzi kifaje","vadžib","sunneti muekkede"],correct:2},
+{q:"Teravih – namaz ima",a:["14 rekata","10 rekata","20 rekata"],correct:2},
+{q:"Vrijeme teravih – namaza je",a:["poslije vitr – namaza","prije jacijskih sunsunneta","poslije jacijskih sunsunneta"],correct:2},
+{q:"Selam kod teravih – namaza se može predavati nakon",a:["svakih 8 rekata","svakih 5 rekata","svakih 4 rekata"],correct:2},
+{q:"Selam kod teravih – namaza se može predavati nakon",a:["svakih 6 rekata","svakih 3 rekata","svakih 2 rekata"],correct:2},
+{q:"Teravih – namaz se može klanjati kao pet",a:["jacijskih farza","podnevskih sunneta","ikindijskih sunneta"],correct:2},
+{q:"Na svakom neparnom rekatu (1, 3, 5...) kod teravih – namaza uči se",a:["Bismilla, Fatiha i sure","Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla i Fatiha"],correct:1},
+{q:"Na svakom parnom rekatu (2, 4, 6...) kod teravih – namaza uči se",a:["Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla, Fatiha i sure","Bismilla i Fatiha"],correct:1},
+{q:"Na svakom neparnom rekatu (1, 3, 5...) kod teravih – namaza muktedija ",a:["ne uči ništa","uči samo Subhaneke","ponavlja učenje za imamom"],correct:1},
+{q:"Na svakom parnom rekatu (2, 4, 6...) kod teravih – namaza muktedija ",a:["uči samo Subhaneke","ne uči ništa","ponavlja učenje za imamom"],correct:1},
+{q:"Noć u kojoj je počela objava Kur'ana",a:["Lejletul - berat","Lejletul - kadr","Lejletul - miradž"],correct:1},
+{q:"Isra i Miradž se dogodio 27. redžeba",a:["621. godine","620. godine","622. godine"],correct:0},
+{q:"Putovanje Muhammeda a.s. od Kabe u Mekki do Mesdžidull-Aksa u Kudsu",a:["Israf","Miradž","Isra"],correct:2},
+{q:"Uzdignuće Muhammeda a.s. od Mesdžidull-Aksa u više nebeske sfere",a:["Mudžiza","Isra","Miradž"],correct:2},
+{q:"Lejletul - kadr je vrijednija od",a:["1000 mjeseci","1000 noći","1000 godina"],correct:0},
+{q:"Lejletul - kadr se obilježava",a:["27. ramazana","27. redžeba","15. ša'bana"],correct:0},
+{q:"Lejletul - miradž se obilježava",a:["27. redžeba","27. ramazana","15. ša'bana"],correct:0},
+{q:"Lejletul - berat se obilježava",a:["15. ša'bana","27. ramazana","27. redžeba"],correct:0},
+{q:"Koje ime se ne veže za Lejletul-berat?",a:["Noć želja","Noć oslobođenja","Noć izlaganja djela"],correct:0},
+{q:"Noć za koju se kaže da je h Amina njoj osjetila trudnoću ",a:["Lejletul - berat","Lejletur - regaib","Lejletul - miradž"],correct:1},
+{q:"Lejletur - regaib se obilježava",a:["prvog petka u redžebu","27. redžeba","15. ša'bana"],correct:0},
+{q:" ‘a najvredniji namaz, nakon farz-namaza, je’",a:["noćni namaz","duha namaz","istihara namaz"],correct:0},
+{q:"Duha – namaz ima",a:["2, 4, 6 ili 8 rekata","2 rekata","4 rekata"],correct:0},
+{q:"Tehijjetul – mesdžid ima",a:["6 rekata","4 rekata","2 rekata"],correct:2},
+{q:"Istihara – namaz ima",a:["2 rekata","4 rekata","6 rekata"],correct:0},
+{q:"Namaz za želje zove se",a:["istihara - namaz","salatul - hadže","salatul - istiska'i"],correct:1},
+{q:"Noćni namaz zove se",a:["istihara - namaz","salatul – lejli","salatul - kusufi"],correct:1},
+{q:"Namaz iz poštivanja prema džemiji zove se",a:["salatul - istiska'i","tehijjetul - mesdžid","salatul - kusufi"],correct:1},
+{q:"Namaz za slučaj nedoumice zove se",a:["hadže - namaz","istihara - namaz","salatul - istiska'i"],correct:1},
+{q:"Namaz za kišu zove se",a:["salatul - kusufi","salatul - istiska'i","duha - namaz"],correct:1},
+{q:"Namaz prilikom pomračenja Sunca zove se",a:["istihara - namaz","salatul - kusufi","salatul - husufi"],correct:1},
+{q:"Nafila – namaz koju je lijepo klanjati u džematu",a:["duha - namaz","salatul - istiska'i","hadže - namaz"],correct:1},
+{q:"Preveo je Kur'an na bosanski jezik",a:["Hasan ef. Škapur","Derviš Spahić","Džemaludin ef. Čaušević"],correct:2},
+{q:"Preveo je Kur'an na bosanski jezik",a:["Hasan ef. Škapur","Husein ef. Đozo","Besim ef. Korkut"],correct:2},
+{q:"Preveo je i komentarisao prva tri toma Buharijine zbirke hadisa",a:["Husein ef. Đozo","Derviš ef. Spahić","Hasan ef. Škapur"],correct:2},
+{q:"Pokrenuo je časopis ‘Islamska misao’",a:["Hasan ef. Škapur","Husein ef. Đozo","Dr. Ahmed Smajlović"],correct:2},
+{q:"Bošnjačka gimnazija u Zagrebu nosi ime",a:["Dr. Ahmed Smajlović","Husein ef. Đozo","Besim ef. Korkut"],correct:0},
+{q:"Najveće umjetno jezero u Bosni i Hercegovini je",a:["Modračko jezero","Buško jezero","Ramsko jezero"],correct:1},
+{q:"Površina Bosne i Hercegovine je",a:["50.509 km2","55.209 km2","51.209 km2"],correct:2},
+{q:"Prema popisu iz 2013. godine broj stanovnika u Bosni i Hercegovini je",a:["preko 4 miliona","2,5 miliona","preko 3,5 miliona"],correct:2},
+{q:"Referendum za nezavisnost Bosne i Hercegovine je održan",a:["1. marta 1991.","1. maja 1992.","1. marta 1992."],correct:2},
+{q:"Dan državnosti Bosne i Hercegovine je",a:["25.novembar","1.mart","27.juli"],correct:0},
+{q:"Dan nezavisnosti Bosne i Hercegovine je",a:["1.mart","25.novembar","1.maj"],correct:0},
+{q:"Prvi riječnik bosanskog jezika napisan je",a:["1990. god","1851. god","1631. god"],correct:2},
+{q:"Bosanski jezik se ubraja u grupu",a:["južnoslovenskih jezika","ilirskih jezika","istočnoslovenskih jezika"],correct:0},
+{q:"Prvi riječnik bosanskog jezika napisao je",a:["Dževad Jahić","reis Džemaludin Čaušević","Mehmed Hevaji Uskufi"],correct:2},
+{q:"Bošnjaci vode porijeklo od",a:["Slavena","Ilira","Turaka"],correct:0},
+{q:"Pravopis bosanskog jezika napisao je",a:["Dževad Jahić","Alija Isaković","Senahid Halilović"],correct:2},
+{q:"Odredi turcizam u bosanskom jeziku!",a:["cigla","jorgan","limun"],correct:1},
+{q:"Odredi arabizam u bosanskom jeziku!",a:["šnita","makaze","jorgan"],correct:1},
+{q:"Odredi germanizam u bosanskom jeziku!",a:["makaze","šnita","jastuk"],correct:1},
+{q:"Država sa kojom se ne graniči Bosna i Hercegovina",a:["Slovenija","Srbija","Crna Gora"],correct:0},
+{q:"Osim u BiH i Sandžaku, veliki broj Bošnjaka živi u",a:["Egiptu","Turskoj","Rusiji"],correct:1},
+{q:"Prvi čovjek na Zemlji",a:["Nuh a.s.","Adem a.s.","Ibrahim a.s."],correct:1},
+{q:"Prva žena na Zemlji",a:["Hatidža","Hava","Halima"],correct:1},
+{q:"Šejtan koji je odbio učiniti sedždu Ademu a.s. zvao se",a:["Idris","Iblis","Il'jas"],correct:1},
+{q:"Iblis je prokleta zato",a:["što je stvoren od vatre","što je smatrao sebe vrijednijim od Adema a.s.","što je odbio učiniti sedždu Ademu a.s."],correct:2},
+{q:"Adem a.s. i h Hava su u početku živjeli",a:["na planini","u pećini","u Džennetu"],correct:2},
+{q:"Adem a.s. i h Hava prvi puta na Zemlji su se sreli",a:["u Indiji","pored Kabe","na Arefatu"],correct:2},
+{q:"Adem a.s. je stvoren od",a:["svjetlosti","majmuna","zemlje"],correct:2},
+{q:"Nakon učinjenog grijeha Adem a.s. i h Hava su se ",a:["pokajali","optuživali","uzoholili"],correct:0},
+{q:"Nakon počinjenog grijeha Iblis se",a:["uzoholio","rasplakao","pokajao"],correct:0},
+{q:"Imanskih šarta ima",a:["pet","dvanaest","šest"],correct:2},
+{q:"Amentu billahi je",a:["1. islamski šart","1. namaski rukn","1. imanski šart"],correct:2},
+{q:"Allah dž.š. ima",a:["14 imena","100 imena","99 imena"],correct:2},
+{q:"Vlastito Božije ime je",a:["Bog","Allah","Er-Rahman"],correct:1},
+{q:"Allahovih svojstava ima ukupno",a:["8","6","14"],correct:2},
+{q:"Ličnih Allahovih svojstava ima",a:["8","14","6"],correct:2},
+{q:"Svojstava Allahovog savršenstva ima",a:["6","8","14"],correct:1},
+{q:"Svojstva Allahovog Bića (lična Allahova svojstva)",a:["Es-sifatus- subutijje","Es-sifatuz- zatijje","El-esmaul- husna"],correct:1},
+{q:"Svojstva Allahovog savršenstva",a:["Es-sifatuz- zatijje","Es-sifatus- subutijje","Es-sifatul- aklijje"],correct:1},
+{q:"U Es-sifatuz- zatijje se ubraja",a:["Hajat","Vudžud","Besar"],correct:1},
+{q:"U Es-sifatuz- zatijje se ubraja",a:["Kelam","Vahdanijjet","'Ilm"],correct:1},
+{q:"U Es-sifatus- subutijje se ubraja",a:["Kidem","Hajat","Beka"],correct:1},
+{q:"U Es-sifatuz- zatijje se ubraja",a:["Kelam","Kidem","Kudret"],correct:1},
+{q:"U Es-sifatuz- zatijje se ubraja",a:["Besar","Beka","Kudret"],correct:1},
+{q:"U Es-sifatus- subutijje se ubraja",a:["Vahdanijjet","'Ilm","Beka"],correct:1},
+{q:"U Es-sifatus- subutijje se ubraja",a:["Kidem","Kudret","Beka"],correct:1},
+{q:"U Es-sifatus- subutijje se ubraja",a:["Kidem","Besar","Beka"],correct:1},
+{q:"U Es-sifatus- subutijje se ubraja",a:["Kidem","Tekvin","Vudžud"],correct:1},
+{q:"U Es-sifatus- subutijje se ubraja",a:["Kidem","Kelam","Vudžud"],correct:1},
+{q:"U Es-sifatus- subutijje se ubraja",a:["Beka","Sem'","Vudžud"],correct:1},
+{q:"U Es-sifatus- subutijje se ubraja",a:["Vahdanijet","Iradet","Kidem"],correct:1},
+{q:"Allahovo dž.š. svojstvo: ‘Allah ima i postoji’",a:["Vahdanijjet","Vudžub","Vudžud"],correct:2},
+{q:"Allahovo dž.š. svojstvo: ‘Allah je jedan’",a:["Vudžud","Kidem","Vahdanijjet"],correct:2},
+{q:"Sura koja je u cijelosti posvećena Allahovoj jednoći",a:["El-Fatiha","El-Ihlas","El-Kafirun"],correct:1},
+{q:"Božije ime je u Kur'anu spomenuto",a:["2968 puta","1698 puta","2698 puta"],correct:2},
+{q:"Allahovo dž.š. svojstvo: ‘Allah je oduvijek’",a:["Kelam","Beka","Kidem"],correct:2},
+{q:"Allahovo dž.š. svojstvo: ‘Allah je zauvijek’",a:["Besar","Kidem","Beka"],correct:2},
+{q:"Allahovo dž.š. svojstvo: ‘Allah živi Svojim životom’",a:["Iradet","Kudret","Hajat"],correct:2},
+{q:"Allahovo dž.š. svojstvo: ‘Allah sve zna’",a:["Sem'","Iradet","'Ilm"],correct:2},
+{q:"Allahovo dž.š. svojstvo: ‘Allah sve čuje’",a:["'Ilm","Besar","Sem'"],correct:2},
+{q:"Allahovo dž.š. svojstvo: ‘Allah sve vidi’",a:["'Ilm","Sem'","Besar"],correct:2},
+{q:"Allahovo dž.š. Svojstvo: ‘Allah sve Svojom voljom čini’",a:["Besar","Kudret","Iradet"],correct:2},
+{q:"Allahovo dž.š. svojstvo: ‘Allah sve stvara, uzdržava i rastvara’",a:["Iradet","Kudret","Tekvin"],correct:2},
+{q:"Allahovo dž.š. svojstvo: ‘Allah je svemoćan’",a:["Kelam","Iradet","Kudret"],correct:2},
+{q:"Meleki su stvoreni od",a:["sjetlosti","vode","vatre"],correct:0},
+{q:"Osobina meleka",a:["ne griješe","umiru","spavaju"],correct:0},
+{q:"Osobina meleka",a:["ne jedu","rađaju se","spavaju"],correct:0},
+{q:"Ne mogu nikada pogriješiti",a:["meleki","šejtani","džinni"],correct:0},
+{q:"Stalno griješe",a:["džinni","šejtani","ljudi"],correct:1},
+{q:"Melek - čuvar Dženneta",a:["Malik","Mikail","Ridvan"],correct:2},
+{q:"Melek - čuvar Džehennema",a:["Mikail","Ridvan","Malik"],correct:2},
+{q:"Melek - zadužen za prirodne pojave",a:["Malik","Ridvan","Mikail"],correct:2},
+{q:"Melek - zadužen za puhanje u sur",a:["Mikail","Israil","Israfil"],correct:2},
+{q:"Melek - donosilac objava",a:["Azrail","Ridvan","Džebrail"],correct:2},
+{q:"Melek smrti",a:["Azrail","Munkir i nekir","Džebrail"],correct:0},
+{q:"Meleki Časni pisari",a:["Kiramun katibun","Munkir i Nekir","Azrail"],correct:0},
+{q:"Meleki Ispitivači u kaburu",a:["Munkir i Nekir","Harut i Marut","Kiramun katibun"],correct:0},
+{q:"Vođa šejtana je",a:["Idris","Iblis","Il'jas"],correct:1},
+{q:"Džinni su stvoreni od",a:["vode","sjetlosti","vatre"],correct:2},
+{q:"Ve kutubihi je",a:["2. imanski šart","3. imanski šart","3. islamski šart"],correct:1},
+{q:"Musau a.s. je objavljen",a:["Tevrat","Indžil","Zebur"],correct:0},
+{q:"Isau a.s. je objavljen",a:["Zebur","Tevrat","Indžil"],correct:2},
+{q:"Velike Allahove dž.š. objave zovu se",a:["resuli","kitabi","suhufi"],correct:1},
+{q:"Male Allahove dž.š. objave zove se",a:["sufare","kitabi","suhufi"],correct:2},
+{q:"Prva velika Allahova objava",a:["Zebur","Tevrat","Indžil"],correct:1},
+{q:"Davudu a.s. je objavljen",a:["Tevrat","Indžil","Zebur"],correct:2},
+{q:"Jedina objava koja je sačuvana u orginalu",a:["Zebur","Indžil","Kur'an"],correct:2},
+{q:"Poslanik kojem su objavljeni suhufi",a:["Sulejman a.s.","Ibrahim a.s.","Davud a.s."],correct:1},
+{q:"Poslanik kojem su objavljeni suhufi",a:["Jusuf a.s.","Šit a.s.","Ismail a.s."],correct:1},
+{q:"Poslanik kojem su objavljeni suhufi",a:["Il'jas a.s.","Musa a.s.","Salih a.s."],correct:1},
+{q:"Poslanik kojem je objavljen i kitab i suhufi",a:["Isa a.s.","Musa a.s.","Davud a.s."],correct:1},
+{q:"Poslanik kojem su objavljeni suhufi",a:["Nuh a.s.","Idris a.s.","Isa a.s."],correct:1},
+{q:"Poslanik kojem je objavljeno pedeset suhufa",a:["Musa a.s.","Šit a.s.","Idris a.s."],correct:1},
+{q:"Poslanik kojem je objavljeno trideset suhufa",a:["Šit a.s.","Idris a.s.","Ibrahim a.s."],correct:1},
+{q:"Objavljeno je ukupno",a:["100 suhufa","30 suhufa","50 suhufa"],correct:0},
+{q:"Objava Kur'ana je trajala ukupno",a:["23 godine","13 godina","10 godina"],correct:0},
+{q:"Objava Kur'ana u Mekki je trajala",a:["13 godina","23 godine","10 godina"],correct:0},
+{q:"Objava Kur'ana u Medini je trajala",a:["10 godina","23 godine","13 godina"],correct:0},
+{q:"Džuz je dio Kur'ana od",a:["10 stranica","30 stranica","20 stranica"],correct:2},
+{q:"Objava Kur'ana je počela na brdu",a:["Nur","Džudij","Hira"],correct:0},
+{q:"Objava Kur'ana je počela u pećini",a:["Hira","Sevr","Nur"],correct:0},
+{q:"Objava Kur'ana je počela u mjesecu",a:["ramazanu","rebiul- evvelu","muharremu"],correct:0},
+{q:"Objava Kur'ana je počela u noći",a:["Lejletul- kadr","Lejletur- regaib","Lejletul- berat"],correct:0},
+{q:"Objava Kur'ana je počela",a:["610. god.","632. god.","622. god."],correct:0},
+{q:"Kur'an sadrži",a:["141 suru","144 sura","114 sura"],correct:2},
+{q:"Kur'an sadrži",a:["2636 ajeta","3236 ajeta","6236 ajeta"],correct:2},
+{q:"Kur'an je podijeljen na",a:["20 džuzeva","15 džuzeve","30 džuzeva"],correct:2},
+{q:"Četvrti imanski šart je (izaberi tačno napisano)",a:["ve resulihi","ve rusuljehu","ve rusulihi"],correct:2},
+{q:"Allahov poslanik koji se bavio šivenjem",a:["Davud a.s.","Sulejman a.s.","Idris a.s."],correct:2},
+{q:"Allahov poslanik koji je pravio štitove",a:["Idris a.s.","Sulejman a.s.","Davud a.s."],correct:2},
+{q:"Allahov poslanik koji je bio tesar",a:["Idris a.s.","Davud a.s.","Isa a.s."],correct:2},
+{q:"Allahov poslanik koji se bavio gradnjom",a:["Davud a.s.","Isa a.s.","Sulejman a.s."],correct:2},
+{q:"Allahov poslanik bio pastir a kasnije trgovac",a:["Davud a.s.","Sulejman a.s.","Muhammed a.s."],correct:2},
+{q:"Slovo se na arapskom jeziku kaže",a:["ajet","harf","sura"],correct:1},
+{q:"Rečenica (znak) se na arapskom jeziku kaže",a:["sura","ajet","džuz"],correct:1},
+{q:"Poglavlje se na arapskom jeziku kaže",a:["ajet","sura","džuz"],correct:1},
+{q:"Isa a.s. i Jahja a.s. su bili",a:["amidžići","dajdžići","tečići"],correct:2},
+{q:"Otac Jahjaa a.s. je bio",a:["Zekerija a.s.","Zul-karnejn","Zul-kifl a.s."],correct:0},
+{q:"Sulejman a.s. je Davudu a.s. bio",a:["otac","sin","bratić"],correct:1},
+{q:"Amidža Luta a.s. je bio",a:["Ishak a.s.","Jakub a.s.","Ibrahim a.s."],correct:2},
+{q:"Sin Ibrahima a.s. je bio",a:["Jakub a.s.","Ishak a.s.","Lut a.s."],correct:1},
+{q:"Sin Jakuba a.s. je bio",a:["Ishak a.s.","Jusuf a.s.","Ismail a.s."],correct:1},
+{q:"Brat Ishaka a.s. je bio",a:["Harun a.s.","Davud a.s.","Ismail a.s."],correct:2},
+{q:"Koji od poslanike nije od Ulul-azm",a:["Nuh a.s.","Isa a.s.","Ismail a.s."],correct:2},
+{q:"Odredi poslanika koji je od Ulul-azm",a:["Ibrahim a.s.","Ismail a.s.","Idris a.s."],correct:0},
+{q:"Odredi poslanika koji je od Ulul-azm",a:["Muhammed a.s.","Ishak a.s.","Jahja a.s."],correct:0},
+{q:"U Kur'anu je imenom spomenuto",a:["50 poslanika","25 poslanika","250 poslanika"],correct:1},
+{q:"Predaje spominju da je bilo",a:["100 000 poslanika","124 000 poslanika","25 poslanika"],correct:1},
+{q:"Brat Musaa a.s. je bio",a:["Ismail a.s.","Šuajb a.s.","Harun a.s."],correct:2},
+{q:"Majka Muhammeda a.s. je umrla",a:["kada je imao 4 godine","kada je imao 8 godina","kada je imao 6 godina"],correct:2},
+{q:"Muhammed a.s. je kod Ebu Taliba ostao do",a:["25. godine","33. godine","40. godine"],correct:0},
+{q:"Tajno pozivanje u islam je trajalo",a:["4 godine","3 godine","2 godine"],correct:1},
+{q:"Muhammed a.s. je na Ahiret preselio u svojoj",a:["63. godini","66. godini","55. godini"],correct:0},
+{q:"Muhammed a.s. je preselio na ahiret",a:["632. godine","634. godine","630. godine"],correct:0},
+{q:"Izaberi tačno napisano!",a:["Ve jevmi ahiri","Vel jeumi akiri","Vel jevmil ahiri"],correct:2},
+{q:"Ovaj svijet se zove",a:["Dunjaluk","Berzeh","Ahiret"],correct:0},
+{q:"Budući svijet se zove",a:["Berzeh","Kijamet","Ahiret"],correct:2},
+{q:"Mjesto na Ahiretu gdje će vjernici uživati",a:["Džennet","Kijamet","Džehennem"],correct:0},
+{q:"Mjesto na Ahiretu gdje će nevjernici ispaštati",a:["Džehennem","Džehennet","Džennet"],correct:0},
+{q:"El - Kafirun znači",a:["griješnici","licemjeri","nevjernici"],correct:2},
+{q:"U Džennet se može ući samo zahvaljujući",a:["svojim djelima","Allahovoj milosti","svojoj porodici"],correct:1},
+{q:"Rog u koji će puhnuti israfil",a:["Nur","Sur","Mizan"],correct:1},
+{q:"Ploča pomno čuvana",a:["Lehvi- mahzuf","Levhi- mahfuz","Levhi- mahsus"],correct:1},
+{q:"Zagrobni život se zove",a:["Ahiret","Berzeh","Kijamet"],correct:1},
+{q:"El - Kevser znači",a:["bez pomena","kurban","mnogo dobro"],correct:2},
+{q:"El - Ma'un znači",a:["poricanje","mnogo dobro","davanje u naruč"],correct:2},
+{q:"Kurejš je ime za",a:["porodicu Muhammeda a.s.","mušrike iz Mekke","pleme Muhammeda a.s."],correct:2},
+{q:"Kada će biti Sudnji dan to zna",a:["Allah dž.š. i meleki","Allah dž.š. i poslanici","samo Allah dž.š."],correct:2},
+{q:"Najkraća sura u kur'anu je",a:["El-Kevser","El-Asr","Rabbi Jessir"],correct:0},
+{q:"Izgovoriti Kelime-i šehadet je",a:["1. imanski šart","1. namaski rukn","1. islamski šart"],correct:2},
+{q:"Kelime-i šehadet se sastoji od",a:["jednog dijela","tri dijela","dva dijela"],correct:2},
+{q:"Muhammed a.s. je rekao: ‘Namaz je...",a:["stub vjere","kapija vjere","ogledalo vjere"],correct:0},
+{q:"Klanjati pet dnevnih namaza je",a:["2. imanski šart","3. imanski šart","2. islamski šart"],correct:2},
+{q:"Ne ubraja se u pet dnevnih namaza",a:["džuma","ikindija","podne"],correct:0},
+{q:"Namaz će pokvariti",a:["glasno smijanje","brisanje znoja","glasno učenje"],correct:0},
+{q:"Namaz neće pokvariti",a:["plač iz pobožnosti","prihvatanje selama","progovaranje"],correct:0},
+{q:"‘Vama - vaša vjera, a meni - moja!’ je prijevod iz sure",a:["El – Kevser","El – Ma'un","El – Kafirun"],correct:2},
+{q:"‘zato se Gospodaru svome moli i kurban kolji’  je prijevod iz sure",a:["El – Ma'un","Kurejš","El – Kevser"],correct:2},
+{q:"‘neka se oni Gospodaru ovoga hrama klanjaju’ je prijevod iz sure",a:["El – Kafirun","El – Ma'un","Kurejš"],correct:2},
+{q:"Sedžda kojom se ispravljaju neki propusti u namaza",a:["sedžda-i tilavet","sehvi sedžda","sedžda-i šukr"],correct:1},
+{q:"Sehvi – sedžda se neće činiti ako greškom ne proučimo",a:["Fatihu","Subhaneke","Et-tehijjatu"],correct:1},
+{q:"Namazi koji se naklanjavaju",a:["farzovi dnevnih namaza","bajram - namaz","džuma - namaz"],correct:0},
+{q:"Namaz koji se naklanjava",a:["vitr - namaz","bajram - namaz","suneti dnevnih namaza"],correct:0},
+{q:"Propušteni namaz naziva se",a:["vaktija","faita","fidja"],correct:1},
+{q:"Sunneti koji se u određeno vrijeme mogu naklanjati",a:["ikindijski sunneti","sabahski sunneti","akšamski sunneti"],correct:1},
+{q:"Namaz čije je vrijeme u toku naziva se",a:["vaktija","fidja","faita"],correct:0},
+{q:"Naknadno obavljanje islamske dužnosti",a:["kada'un","kaderun","eda'un"],correct:0},
+{q:"Obavljanje islamske dužnosti na vrijeme",a:["eda'un","kaderun","kada'un"],correct:0},
+{q:"Zajedničko klanjanje namaza",a:["džuma","džemat","džamija"],correct:1},
+{q:"U osnovi za formiranje džemata potrebno je najmanje",a:["pet osoba","dvije osobe","tri osobe"],correct:1},
+{q:"Za klanjanje džume - namaza potrebno je (osim imama) najmanje",a:["pet osoba","tri osobe","deset osoba"],correct:1},
+{q:"Naknadno obavljanje islamske dužnosti",a:["kada'un","kaderun","eda'un"],correct:0},
+{q:"Osoba koja predvodi džemat naziva se",a:["imam","efendija","hodža"],correct:0},
+{q:"Osoba koja klanja za drugim u džematu naziva se",a:["muktedija","hadžija","mutevelija"],correct:0},
+{q:"Red klanjača u namazu naziva se",a:["sef","saff","sa'j"],correct:1},
+{q:"Muktedije u namazu ne uče",a:["Fatihu","Et-tehijjatu","Subhaneke"],correct:0},
+{q:"Muktedije u namazu ne uče",a:["suru","salavate","Kunut - dovu"],correct:0},
+{q:"Namaz koji se može klanjati i u džematu i pojedinačno",a:["teravija","dženaza","džuma"],correct:0},
+{q:"Namaz koji se može klanjati samo pojedinačno",a:["sunet dnevnih namaza","namaz za kišu","kijamul - lejl"],correct:0},
+{q:"Nagrada za namaz u džematu je veća od pojedinačnog za",a:["25 puta","100 puta","10 puta"],correct:0},
+{q:"Muktedija koji zakasni na neki rekat ",a:["mesbuk ","misvak ","mudrik"],correct:0},
+{q:"Muktedija koji cijeli namaz klanja u džematu zove se",a:["mudrik","mubarek","mesbuk"],correct:0},
+{q:"Postiti mjesec ramazan je",a:["3. imanski šart","3. islamski šart","2. imanski šart"],correct:1},
+{q:"Vrijeme pripreme za post, kada se jede zove se",a:["imsak","sehur","sihir"],correct:1},
+{q:"Vrijeme završetka posta",a:["imsak","iftar","ifrat"],correct:1},
+{q:"Poslanik a.s. preporučuje, da ako je neko u mogućnosti da se iftari",a:["smokvom","hurmom","maslinom"],correct:1},
+{q:"Trenutak početka posta",a:["sehur","imsak","misvak"],correct:1},
+{q:"Boravak u džamiji zadnjih deset dana ramazana radi ibadeta ",a:["ittifak","iftar","i'tikaf"],correct:2},
+{q:"Zajedničko učenje Kur'ana u džamiji po jedan džuz svakog dana ",a:["i'tikaf","mukabela","tribina"],correct:1},
+{q:"Dova za iftar počinje riječima: ‘Allahumme inni leke..",a:["amentu","eftartu","sumtu"],correct:2},
+{q:"Propis koji se vezuje za kraj ramazana",a:["zekat","sadekatul - fitr","keffaret"],correct:1},
+{q:"Davati zekat je",a:["3. islamski šart","4. imanski šart","4. islamski šart"],correct:2},
+{q:"Zekat je propisan",a:["2. god. prije hidžre","2. god. poslije hidžre","3. god. poslije hidžre"],correct:1},
+{q:"Izaberi nastavak hadisa ‘Osigurajte svoje imetke..",a:["klanjanjem namaza","lancima i katancima","izdvajanjem zekata"],correct:2},
+{q:"Nisab u zlatu iznosi",a:["91,6 grama","250 grama","96,1 grama"],correct:0},
+{q:"Osoba koja zaniječe dužnost davanja zekata, čini",a:["teški grijeh","veliki grijeh","mali grijeh"],correct:0},
+{q:"Zekat se u Kur'ani Kerimu najčešće pominje",a:["sa hadžom","sa namazom","sa postom"],correct:1},
+{q:"Imućna osoba koja, zbog škrtosti, ne daje zekat čini",a:["teški grijeh","mali grijeh","veliki grijeh"],correct:2},
+{q:"Zekat se ne daje na",a:["zlato, srebro i novac","mašine i alat za rad","krupnu i sitnu stoku"],correct:1},
+{q:"Šta ne spada u ličnu higijenu?",a:["češljanje","lakiranje noktiju","pranje ruku"],correct:1},
+{q:"Šta se ne smatra nečistoćom koja sprečava namaz?",a:["gnoj","znoj","krv"],correct:1},
+{q:"Određena količina imovine koja obavezuje vlasnika na davanje zekata",a:["nisab","nisan","bejtul - mal"],correct:0},
+{q:"Sredstva od zekata prikupljaju se u",a:["bejtul - hal","bejtul - mal","medrese"],correct:1},
+{q:"Nije od farzove hadža",a:["sa'j između Safe i Merve","tavaf oko Kabe","stajanje na Arefatu"],correct:0},
+{q:"Obaviti hadždž je",a:["5. islamski šart","5. imanski šart","4. islamski šart"],correct:0},
+{q:"Na Arefatu se boravi",a:["9. zul - hidžeta","8. zul - hidžeta","10. zul - hidžeta"],correct:0},
+{q:"Naziv za obavezno obilaženje oko Kabe ",a:["tavafuz - zijare","tavaful - veda'a","tavafus - sadr"],correct:0},
+{q:"Naziv za obavezno obilaženje oko Kabe ",a:["tavaful - ifada","tavaful - kudum","tavafus - sadr"],correct:0},
+{q:"Za onog ko je u mogućnosti, hadž je u životu obavezan",a:["svake godine","jedanput","tri puta"],correct:1},
+{q:"Jedan tavaf oko Kabe se sastoji od",a:["devet krugova","pet krugova","sedam krugova"],correct:2},
+{q:"Pravu vrijednost zdravlja zna najbolje",a:["stara osoba","bolesna osoba","zdrava osoba"],correct:1},
+{q:"Meleki berićeta (blagoslova) ne ulaze u kuće u kojima se nalazi",a:["alkohol","mačka","levha"],correct:0},
+{q:"U lijepo ponašanje prije jela se ubraja",a:["proučiti dovu","proučiti Bismillu","oprati zube"],correct:1},
+{q:"U lijepo ponašanje prilikom jela se ubraja: Jesti..",a:["lijevom rukom","umjereno","vrelu hranu"],correct:1},
+{q:"Najviše pažnje od nekoga zaslužuje",a:["majka pa otac","brat i sestra","otac pa majka"],correct:0},
+{q:"Po učenju islama slušati roditelje je",a:["sunnet","farz","mubah"],correct:1},
+{q:"Glavni obredi hadža se obavljaju u mjesecu",a:["zul - ka'de","muharrem","zul - hidže"],correct:2},
+{q:"Naziv za obavezno obilaženje oko Kabe ",a:["tavaful - ifada","tavaful - kudum","tavaful - veda'a"],correct:0},
+{q:"Riječi koje hadžije izgovaraju nakon oblačenja ihrama",a:["tekbiri","telbija","telbina"],correct:1},
+{q:"Ko se ne ubraja u bližu rodbinu?",a:["amidža","tetka","tetak"],correct:2},
+{q:"Podne - namaz ima ukupno",a:["8 rekata","10 rekata","13 rekata"],correct:1},
+{q:"Podnevski sunneti imaju",a:["2 rekata","4 rekata","10 rekata"],correct:1},
+{q:"Podnevski farzi imaju",a:["2 rekata","4 rekata","10 rekata"],correct:1},
+{q:"Podnevski sunsunneti imaju",a:["4 rekata","2 rekata","10 rekata"],correct:1},
+{q:"Na 1. rekatu podnevskih sunneta, farza ili sunsunneta uči se",a:["Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla i Fatiha","Bismilla, Fatiha i sure"],correct:0},
+{q:"Na 2. rekatu podnevskih sunneta, farza ili sunsunneta uči se",a:["Bismilla, Fatiha i sure","Bismilla i Fatiha","Subhaneke, Euzubilla, Bismilla, Fatiha i sure"],correct:0},
+{q:"Na 3. i 4. rekatu podnevskih sunneta uči se",a:["Bismilla, Fatiha i sure","Bismilla i Fatiha","Subhaneke, Euzubilla, Bismilla, Fatiha i sure"],correct:0},
+{q:"Na 3. i 4. rekatu podnevskih farza uči se",a:["Bismilla i Fatiha","Bismilla, Fatiha i sure","Subhaneke, Euzubilla, Bismilla, Fatiha i sure"],correct:0},
+{q:"Na prvom sjedenju podnevskih sunneta uči se",a:["Et-tehijjatu","Et-tehijjatu, salavati i dove","Et-tehijjatu i salavati"],correct:0},
+{q:"Na prvom sjedenju podnevskih farza uči se",a:["Et-tehijjatu","Et-tehijjatu, salavati i dove","Et-tehijjatu i salavati"],correct:0},
+{q:"Tejemmum ima",a:["4 farza","3 farza","2 farza"],correct:1},
+{q:"Potiranje mokrom rukom naziva se",a:["tejemmum","mesh","nesh"],correct:1},
+{q:"Posebna vrsta obuće koja se koristi kao olakšica prilikom abdesta",a:["mesh","mestve","misvak"],correct:1},
+{q:"Putnik može činiti mesh po mestvama",a:["24 sata","72 sata","18 sati"],correct:1},
+{q:"Osoba kod kuće može činiti mesh po mestvama, bez skidanja mestvi",a:["24 sata","18 sati","72 sata"],correct:0},
+{q:"Osoba kod kuće može činiti mesh po zavoju ",a:["dok rana ne zacijeli","72 sata","24 sata"],correct:0},
+{q:"Mesh po mestvama neće biti valjan",a:["ako su mestve poderane","ako su duboke da pokrivaju članke","ako mestve nisu od kože"],correct:0},
+{q:"Koja grupa grijeha ne postoji?",a:["teški","veliki","lahki"],correct:2},
+{q:"Ako se stlno čini neki mali grijeh",a:["postaje teški grijeh","ostaje mali grijeh","postaje veliki grijeh"],correct:2},
+{q:"Grijesi za koje nije predviđena šerijatska kazna",a:["teški","veliki","mali"],correct:2},
+{q:"Grijesi za koje je predviđena kazna ali ne izvode iz vjere",a:["teški","mali","veliki"],correct:2},
+{q:"Grijesi koji izvode počinioca iz vjere",a:["veliki","mali","teški"],correct:2},
+{q:"Odredi mali grijeh!",a:["slušati ogovaranje","potvaranje","igre na sreću"],correct:0},
+{q:"Odredi mali grijeh!",a:["izostavljati džemat","ogovarati ","igre na sreću"],correct:0},
+{q:"Odredi veliki grijeh!",a:["blud","širk","kufr"],correct:0},
+{q:"Nevjerovanje u Allaha dž.š. zove se",a:["kufr","riddet","širk"],correct:0},
+{q:"Pripisivanje Allahu dž.š. druga",a:["kufr","širk","nifak"],correct:1},
+{q:"Napuštanje islama",a:["riddet","nifak","kufr"],correct:0},
+{q:"Odredi veliki grijeh!",a:["ubistvo","slušati ogovaranje","kufr"],correct:0},
+{q:"Odredi veliki grijeh!",a:["neklanjanje","nifak u vjeri","riddet"],correct:0},
+{q:"Odredi veliki grijeh!",a:["alkohol","riddet","izostavljati džemat"],correct:0},
+{q:"Odredi veliki grijeh!",a:["igre na sreću","slušati ogovaranje","širk"],correct:0},
+{q:"Odredi teški grijeh!",a:["kufr","blud","ubistvo"],correct:0},
+{q:"Odredi teški grijeh!",a:["širk","blud","ubistvo"],correct:0},
+{q:"Odredi teški grijeh!",a:["nifak u vjeri","alkohol","neklanjanje"],correct:0},
+{q:"Odredi teški grijeh!",a:["riddet","svinjsko meso","neklanjanje"],correct:0},
+{q:"Tvrditi za farzove da nisu obavezni je",a:["veliki grijeh","teški grijeh","mali grijeh"],correct:1},
+{q:"Tvrditi za harame da nisu zabranjeni je",a:["veliki grijeh","teški grijeh","mali grijeh"],correct:1},
+{q:"Najveće posljedice grijeha grješnik će osjetiti",a:["na Sudnjem danu","na samrti","u kaburu"],correct:0},
+{q:"Poslije svake tevbe potrebno je proučiti",a:["Ja-sin","Šehadet","Fatihu"],correct:1},
+{q:"Licemjerstvo u vjeri",a:["kufr","riddet","nifak"],correct:2},
+{q:"Ikindija - namaz ima ukupno",a:["5 rekata","10 rekata","8 rekata"],correct:2},
+{q:"Ikindijski farzi imaju",a:["2 rekata","8 rekata","4 rekata"],correct:2},
+{q:"Na 1. rekatu ikindijskih sunneta i farza uči se",a:["Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla i Fatiha","Bismilla, Fatiha i sure"],correct:0},
+{q:"Na 2. rekatu ikindijskih sunneta i farza uči se",a:["Bismilla, Fatiha i sure","Bismilla i Fatiha","Subhaneke, Euzubilla, Bismilla, Fatiha i sure"],correct:0},
+{q:"Na 3. rekatu ikindijskih sunneta uči se",a:["Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla i Fatiha","Bismilla, Fatiha i sure"],correct:0},
+{q:"Na 4. rekatu ikindijskih sunneta uči se",a:["Bismilla, Fatiha i sure","Bismilla i Fatiha","Subhaneke, Euzubilla, Bismilla, Fatiha i sure"],correct:0},
+{q:"Na 3. i 4. rekatu ikindijskih farza uči se",a:["Bismilla i Fatiha","Bismilla, Fatiha i sure","Subhaneke, Euzubilla, Bismilla, Fatiha i sure"],correct:0},
+{q:"Na prvom sjedenju ikindijskih sunneta uči se",a:["Et-tehijjatu i salavati","Et-tehijjatu, salavati i dove","Et-tehijjatu"],correct:0},
+{q:"Na prvom sjedenju ikindijskih farza uči se",a:["Et-tehijjatu","Et-tehijjatu, salavati i dove","Et-tehijjatu i salavati"],correct:0},
+{q:"Musafir je osoba koja krene u drugo mjesto udaljeno najmanje",a:["80 km","50 km","150 km"],correct:0},
+{q:"Musafir je dužan skraćivati ",a:["farzove od 4 rekata","farzove od 2 rekata","farzove od 3 rekata"],correct:0},
+{q:"Smatraće se musafirom osoba koja u drugom mjestu misli ostati",a:["više od 15 dana","manje od 15 dana","najduže 3 dana"],correct:1},
+{q:"Putnik se na arapskom jeziku kaže",a:["mukim","musafir","muktedija"],correct:1},
+{q:"Osoba kod kuće na arapskom jeziku se kaže",a:["mukim","mutevelija","musafir"],correct:0},
+{q:"Jacija - namaz ima ukupno",a:["8 rekata","10 rekata","13 rekata"],correct:2},
+{q:"Jacijski farzi imaju",a:["2 rekata","3 rekata","4 rekata"],correct:2},
+{q:"Jacijski sunsunneti imaju",a:["4 rekata","3 rekata","2 rekata"],correct:2},
+{q:"Vitr - namaz ima",a:["4 rekata","3 rekata","2 rekata"],correct:1},
+{q:"Na 1. rekatu jacijskih sunneta, farza, sunsunneta ili vitra uči se",a:["Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla, Fatiha i sure","Bismilla, Fatiha, sure i Kunut - dova"],correct:0},
+{q:"Na 2. rekatu jacijskih sunneta, farza, sunsunneta ili vitra uči se",a:["Bismilla, Fatiha i sure","Bismilla, Fatiha, sure i Kunut - dova","Subhaneke, Euzubilla, Bismilla, Fatiha i sure"],correct:0},
+{q:"Na 3. rekatu jacijskih sunneta uči se",a:["Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla, Fatiha i sure","Bismilla, Fatiha, sure i Kunut - dova"],correct:0},
+{q:"Na 4. rekatu jacijskih sunneta uči se",a:["Bismilla, Fatiha i sure","Bismilla i Fatiha","Subhaneke, Euzubilla, Bismilla, Fatiha i sure"],correct:0},
+{q:"Na 3. i 4. rekatu jacijskih farza uči se",a:["Bismilla i Fatiha","Bismilla, Fatiha i sure","Subhaneke, Euzubilla, Bismilla, Fatiha i sure"],correct:0},
+{q:"Na 3. rekatu vitr – namaza uči se",a:["Bismilla, Fatiha, sure i Kunut - dova","Bismilla, Fatiha i sure","Subhaneke, Euzubilla, Bismilla, Fatiha i sure"],correct:0},
+{q:"Na prvom sjedenju jacijskih sunneta uči se",a:["Et-tehijjatu i salavati","Et-tehijjatu, salavati i dove","Et-tehijjatu"],correct:0},
+{q:"Na prvom sjedenju vitr – namaza uči se",a:["Et-tehijjatu","Et-tehijjatu, salavati i dove","Et-tehijjatu i salavati"],correct:0},
+{q:"Sabah se na arapskom kaže",a:["asr","fedžr","magrib"],correct:1},
+{q:"Podne se na arapskom kaže",a:["asr","zuhr","iša'"],correct:1},
+{q:"Akšam se na arapskom kaže",a:["zuhr","fedžr","magrib"],correct:2},
+{q:"Jacija se na arapskom kaže",a:["zuhr","asr","iša'"],correct:2},
+{q:"Ikindija na arapskom se kaže",a:["zuhr","magrib","asr"],correct:2},
+{q:"Označi namaz čiji farz nema 4 rekata",a:["podne","akšam","jacija"],correct:1},
+{q:"Označi namaz u kojeg se na 3. rekatu ne uči samo Bismilla i Fatiha",a:["jacijski farz","vitr - namaz","akšamski farz"],correct:1},
+{q:"Na prvom sjedenju uče se i salavati",a:["ikindijski sunneti","vitr - namaz","podnevski sunneti"],correct:0},
+{q:"U kojeg namaza se na stajanju 2, 3, i 4. rekata uči isto?",a:["ikindijski sunneti","podnevski sunneti","jacijski farzi"],correct:1},
+{q:"U kojeg namaza se na stajanju 1. i 3. rekata uči isto?",a:["podnevski sunneti","jacijski sunneti","akšamski farzi"],correct:1},
+{q:"Koji namaz se klanja kao jacijski farz",a:["akšamski farz","jacijski sunnet","podnevski farz"],correct:2},
+{q:"Koji namaz se klanja kao podnevski farz",a:["akšamski farz","podnevski sunnet","ikindijski farz"],correct:2},
+{q:"Džuma – namaza po dužnosti je",a:["vadžib","sunnet","farz"],correct:2},
+{q:"Džuma - namaz je",a:["dnevni namaz","mjesečni namaz","sedmični namaz"],correct:2},
+{q:"Džuma – namaz ima",a:["10 rekata","20 rekata","16 rekata"],correct:2},
+{q:"Džuma - namaz ima",a:["jedan ezan i jedan ikamet","dva ezana i dva ikameta","dva ezana i jedan ikamet"],correct:2},
+{q:"Džumu – namaz je",a:["obavezno klanjati pojedinačno","lijepo klanjati u džematu","obavezno klanjati u džematu"],correct:2},
+{q:"Džumuanski sunneti se klanjaju kao",a:["podnevski farzi","ikindijski sunneti","podnevski sunneti"],correct:2},
+{q:"Džumuanski ahiriz – zuhri se klanjaju kao",a:["podnevski sunneti","ikindijski sunneti","podnevski farzi"],correct:2},
+{q:"Džumuanski farzi se klanjaju kao",a:["podnevski farzi u džematu","ikindijski sunneti","sabahski farzi u džematu"],correct:2},
+{q:"Džuma – namaz nema ",a:["sunnet","farz","sunsunnet"],correct:2},
+{q:"Džumu - namaz može klanjati (nije obavezno)",a:["siromah","student","žena"],correct:2},
+{q:"Predavanje kod džume se obavlja",a:["poslije farza","prije farza ","prije sunneta"],correct:1},
+{q:"Hutba kod džume - namaza je",a:["vadžib","sunnet","farz"],correct:2},
+{q:"Predavanje sa minbera naziva se",a:["ders","hutba","hitba"],correct:1},
+{q:"Ramazanski bajram nastupa",a:["10. zul - hidžeta","1. ševvala","1. ša'bana"],correct:1},
+{q:"Kurban - bajram nastupa",a:["1. ševvala","10. muharrema","10. zul - hidžeta"],correct:2},
+{q:"Bajram - namaz je",a:["sedmični namaz","mjesečni namaz","godišnji namaz"],correct:2},
+{q:"Bajram – namaz ima",a:["3 rekata","4 rekata","2 rekata"],correct:2},
+{q:"Vrijeme bajram – namaza je",a:["45 minuta prije izlaska sunca","45 minuta nakon izlaska sunca","30 minuta nakon izlaska sunca"],correct:1},
+{q:"Bajram – namaz po dužnosti je",a:["farz","sunnet","vadžib"],correct:2},
+{q:"Bajram – namaz",a:["nema ezana a ima ikamet","ima ezan a nema ikameta","nema ezana ni ikameta"],correct:2},
+{q:"Dodatni tekbiri kod bajram - namaza, na 1. rekatu se izgovaraju",a:["poslije sure","prije Subhaneke","poslije Subhaneke"],correct:2},
+{q:"Dodatni tekbiri kod bajram - namaza, na 2. rekatu se izgovaraju",a:["poslije Subhaneke","poslije Fatihe","poslije sure"],correct:2},
+{q:"Hutba kod bajram – namaza po dužnosti je",a:["vadžib","farz","sunnet"],correct:2},
+{q:"Kod bajram – namaza ima ukupno dodatnih",a:["4 tekbira","3 tekbira","6 tekbira"],correct:2},
+{q:"Imam kod bajram - namaza kiraet uči",a:["u sebi","tiho","naglas"],correct:2},
+{q:"Ramazanski bajram se na arapskom kaže",a:["idul – adha","idul - fitri","ramadan kerim"],correct:1},
+{q:"Kurban - bajram se na arapskom kaže",a:["idul - fitri","hadž mebrur","idul - adha"],correct:2},
+{q:"Teravih - namaz po dužnosti je",a:["vadžib","sunneti muekkede","farzi kifaje"],correct:1},
+{q:"Teravih – namaz ima",a:["10 rekata","20 rekata","14 rekata"],correct:1},
+{q:"Vrijeme teravih – namaza je",a:["prije jacijskih sunsunneta","poslije jacijskih sunsunneta","poslije vitr – namaza"],correct:1},
+{q:"Selam kod teravih – namaza se može predavati nakon",a:["svakih 5 rekata","svakih 4 rekata","svakih 8 rekata"],correct:1},
+{q:"Selam kod teravih – namaza se može predavati nakon",a:["svakih 3 rekata","svakih 2 rekata","svakih 6 rekata"],correct:1},
+{q:"Teravih – namaz se može klanjati kao pet",a:["podnevskih sunneta","ikindijskih sunneta","jacijskih farza"],correct:1},
+{q:"Na svakom neparnom rekatu (1, 3, 5...) kod teravih – namaza uči se",a:["Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla i Fatiha","Bismilla, Fatiha i sure"],correct:0},
+{q:"Na svakom parnom rekatu (2, 4, 6...) kod teravih – namaza uči se",a:["Bismilla, Fatiha i sure","Bismilla i Fatiha","Subhaneke, Euzubilla, Bismilla, Fatiha i sure"],correct:0},
+{q:"Na svakom neparnom rekatu (1, 3, 5...) kod teravih – namaza muktedija ",a:["uči samo Subhaneke","ponavlja učenje za imamom","ne uči ništa"],correct:0},
+{q:"Na svakom parnom rekatu (2, 4, 6...) kod teravih – namaza muktedija ",a:["ne uči ništa","ponavlja učenje za imamom","uči samo Subhaneke"],correct:0},
+{q:"Noć u kojoj je počela objava Kur'ana",a:["Lejletul - kadr","Lejletul - miradž","Lejletul - berat"],correct:0},
+{q:"Isra i Miradž se dogodio 27. redžeba",a:["620. godine","622. godine","621. godine"],correct:2},
+{q:"Putovanje Muhammeda a.s. od Kabe u Mekki do Mesdžidull-Aksa u Kudsu",a:["Miradž","Isra","Israf"],correct:1},
+{q:"Uzdignuće Muhammeda a.s. od Mesdžidull-Aksa u više nebeske sfere",a:["Isra","Miradž","Mudžiza"],correct:1},
+{q:"Lejletul - kadr je vrijednija od",a:["1000 noći","1000 godina","1000 mjeseci"],correct:2},
+{q:"Lejletul - kadr se obilježava",a:["27. redžeba","15. ša'bana","27. ramazana"],correct:2},
+{q:"Lejletul - miradž se obilježava",a:["27. ramazana","15. ša'bana","27. redžeba"],correct:2},
+{q:"Lejletul - berat se obilježava",a:["27. ramazana","27. redžeba","15. ša'bana"],correct:2},
+{q:"Koje ime se ne veže za Lejletul-berat?",a:["Noć oslobođenja","Noć izlaganja djela","Noć želja"],correct:2},
+{q:"Noć za koju se kaže da je h Amina njoj osjetila trudnoću ",a:["Lejletur - regaib","Lejletul - miradž","Lejletul - berat"],correct:0},
+{q:"Lejletur - regaib se obilježava",a:["27. redžeba","15. ša'bana","prvog petka u redžebu"],correct:2},
+{q:" ‘a najvredniji namaz, nakon farz-namaza, je’",a:["duha namaz","istihara namaz","noćni namaz"],correct:2},
+{q:"Duha – namaz ima",a:["2 rekata","4 rekata","2, 4, 6 ili 8 rekata"],correct:2},
+{q:"Tehijjetul – mesdžid ima",a:["4 rekata","2 rekata","6 rekata"],correct:1},
+{q:"Istihara – namaz ima",a:["4 rekata","6 rekata","2 rekata"],correct:2},
+{q:"Namaz za želje zove se",a:["salatul - hadže","salatul - istiska'i","istihara - namaz"],correct:0},
+{q:"Noćni namaz zove se",a:["salatul – lejli","salatul - kusufi","istihara - namaz"],correct:0},
+{q:"Namaz iz poštivanja prema džemiji zove se",a:["tehijjetul - mesdžid","salatul - kusufi","salatul - istiska'i"],correct:0},
+{q:"Namaz za slučaj nedoumice zove se",a:["istihara - namaz","salatul - istiska'i","hadže - namaz"],correct:0},
+{q:"Namaz za kišu zove se",a:["salatul - istiska'i","duha - namaz","salatul - kusufi"],correct:0},
+{q:"Namaz prilikom pomračenja Sunca zove se",a:["salatul - kusufi","salatul - husufi","istihara - namaz"],correct:0},
+{q:"Nafila – namaz koju je lijepo klanjati u džematu",a:["salatul - istiska'i","hadže - namaz","duha - namaz"],correct:0},
+{q:"Preveo je Kur'an na bosanski jezik",a:["Derviš Spahić","Džemaludin ef. Čaušević","Hasan ef. Škapur"],correct:1},
+{q:"Preveo je Kur'an na bosanski jezik",a:["Husein ef. Đozo","Besim ef. Korkut","Hasan ef. Škapur"],correct:1},
+{q:"Preveo je i komentarisao prva tri toma Buharijine zbirke hadisa",a:["Derviš ef. Spahić","Hasan ef. Škapur","Husein ef. Đozo"],correct:1},
+{q:"Pokrenuo je časopis ‘Islamska misao’",a:["Husein ef. Đozo","Dr. Ahmed Smajlović","Hasan ef. Škapur"],correct:1},
+{q:"Bošnjačka gimnazija u Zagrebu nosi ime",a:["Husein ef. Đozo","Besim ef. Korkut","Dr. Ahmed Smajlović"],correct:2},
+{q:"Najveće umjetno jezero u Bosni i Hercegovini je",a:["Buško jezero","Ramsko jezero","Modračko jezero"],correct:0},
+{q:"Površina Bosne i Hercegovine je",a:["55.209 km2","51.209 km2","50.509 km2"],correct:1},
+{q:"Prema popisu iz 2013. godine broj stanovnika u Bosni i Hercegovini je",a:["2,5 miliona","preko 3,5 miliona","preko 4 miliona"],correct:1},
+{q:"Referendum za nezavisnost Bosne i Hercegovine je održan",a:["1. maja 1992.","1. marta 1992.","1. marta 1991."],correct:1},
+{q:"Dan državnosti Bosne i Hercegovine je",a:["1.mart","27.juli","25.novembar"],correct:2},
+{q:"Dan nezavisnosti Bosne i Hercegovine je",a:["25.novembar","1.maj","1.mart"],correct:2},
+{q:"Prvi riječnik bosanskog jezika napisan je",a:["1851. god","1631. god","1990. god"],correct:1},
+{q:"Bosanski jezik se ubraja u grupu",a:["ilirskih jezika","istočnoslovenskih jezika","južnoslovenskih jezika"],correct:2},
+{q:"Prvi riječnik bosanskog jezika napisao je",a:["reis Džemaludin Čaušević","Mehmed Hevaji Uskufi","Dževad Jahić"],correct:1},
+{q:"Bošnjaci vode porijeklo od",a:["Ilira","Turaka","Slavena"],correct:2},
+{q:"Pravopis bosanskog jezika napisao je",a:["Alija Isaković","Senahid Halilović","Dževad Jahić"],correct:1},
+{q:"Odredi turcizam u bosanskom jeziku!",a:["jorgan","limun","cigla"],correct:0},
+{q:"Odredi arabizam u bosanskom jeziku!",a:["makaze","jorgan","šnita"],correct:0},
+{q:"Odredi germanizam u bosanskom jeziku!",a:["šnita","jastuk","makaze"],correct:0},
+{q:"Država sa kojom se ne graniči Bosna i Hercegovina",a:["Srbija","Crna Gora","Slovenija"],correct:2},
+{q:"Osim u BiH i Sandžaku, veliki broj Bošnjaka živi u",a:["Turskoj","Rusiji","Egiptu"],correct:0},
+{q:"Prvi čovjek na Zemlji",a:["Adem a.s.","Ibrahim a.s.","Nuh a.s."],correct:0},
+{q:"Prva žena na Zemlji",a:["Hava","Halima","Hatidža"],correct:0},
+{q:"Šejtan koji je odbio učiniti sedždu Ademu a.s. zvao se",a:["Iblis","Il'jas","Idris"],correct:0},
+{q:"Iblis je prokleta zato",a:["što je smatrao sebe vrijednijim od Adema a.s.","što je odbio učiniti sedždu Ademu a.s.","što je stvoren od vatre"],correct:1},
+{q:"Adem a.s. i h Hava su u početku živjeli",a:["u pećini","u Džennetu","na planini"],correct:1},
+{q:"Adem a.s. i h Hava prvi puta na Zemlji su se sreli",a:["pored Kabe","na Arefatu","u Indiji"],correct:1},
+{q:"Adem a.s. je stvoren od",a:["majmuna","zemlje","svjetlosti"],correct:1},
+{q:"Nakon učinjenog grijeha Adem a.s. i h Hava su se ",a:["optuživali","uzoholili","pokajali"],correct:2},
+{q:"Nakon počinjenog grijeha Iblis se",a:["rasplakao","pokajao","uzoholio"],correct:2},
+{q:"Imanskih šarta ima",a:["dvanaest","šest","pet"],correct:1},
+{q:"Amentu billahi je",a:["1. namaski rukn","1. imanski šart","1. islamski šart"],correct:1},
+{q:"Allah dž.š. ima",a:["100 imena","99 imena","14 imena"],correct:1},
+{q:"Vlastito Božije ime je",a:["Allah","Er-Rahman","Bog"],correct:0},
+{q:"Allahovih svojstava ima ukupno",a:["6","14","8"],correct:1},
+{q:"Ličnih Allahovih svojstava ima",a:["14","6","8"],correct:1},
+{q:"Svojstava Allahovog savršenstva ima",a:["8","14","6"],correct:0},
+{q:"Svojstva Allahovog Bića (lična Allahova svojstva)",a:["Es-sifatuz- zatijje","El-esmaul- husna","Es-sifatus- subutijje"],correct:0},
+{q:"Svojstva Allahovog savršenstva",a:["Es-sifatus- subutijje","Es-sifatul- aklijje","Es-sifatuz- zatijje"],correct:0},
+{q:"U Es-sifatuz- zatijje se ubraja",a:["Vudžud","Besar","Hajat"],correct:0},
+{q:"U Es-sifatuz- zatijje se ubraja",a:["Vahdanijjet","'Ilm","Kelam"],correct:0},
+{q:"U Es-sifatus- subutijje se ubraja",a:["Hajat","Beka","Kidem"],correct:0},
+{q:"U Es-sifatuz- zatijje se ubraja",a:["Kidem","Kudret","Kelam"],correct:0},
+{q:"U Es-sifatuz- zatijje se ubraja",a:["Beka","Kudret","Besar"],correct:0},
+{q:"U Es-sifatus- subutijje se ubraja",a:["'Ilm","Beka","Vahdanijjet"],correct:0},
+{q:"U Es-sifatus- subutijje se ubraja",a:["Kudret","Beka","Kidem"],correct:0},
+{q:"U Es-sifatus- subutijje se ubraja",a:["Besar","Beka","Kidem"],correct:0},
+{q:"U Es-sifatus- subutijje se ubraja",a:["Tekvin","Vudžud","Kidem"],correct:0},
+{q:"U Es-sifatus- subutijje se ubraja",a:["Kelam","Vudžud","Kidem"],correct:0},
+{q:"U Es-sifatus- subutijje se ubraja",a:["Sem'","Vudžud","Beka"],correct:0},
+{q:"U Es-sifatus- subutijje se ubraja",a:["Iradet","Kidem","Vahdanijet"],correct:0},
+{q:"Allahovo dž.š. svojstvo: ‘Allah ima i postoji’",a:["Vudžub","Vudžud","Vahdanijjet"],correct:1},
+{q:"Allahovo dž.š. svojstvo: ‘Allah je jedan’",a:["Kidem","Vahdanijjet","Vudžud"],correct:1},
+{q:"Sura koja je u cijelosti posvećena Allahovoj jednoći",a:["El-Ihlas","El-Kafirun","El-Fatiha"],correct:0},
+{q:"Božije ime je u Kur'anu spomenuto",a:["1698 puta","2698 puta","2968 puta"],correct:1},
+{q:"Allahovo dž.š. svojstvo: ‘Allah je oduvijek’",a:["Beka","Kidem","Kelam"],correct:1},
+{q:"Allahovo dž.š. svojstvo: ‘Allah je zauvijek’",a:["Kidem","Beka","Besar"],correct:1},
+{q:"Allahovo dž.š. svojstvo: ‘Allah živi Svojim životom’",a:["Kudret","Hajat","Iradet"],correct:1},
+{q:"Allahovo dž.š. svojstvo: ‘Allah sve zna’",a:["Iradet","'Ilm","Sem'"],correct:1},
+{q:"Allahovo dž.š. svojstvo: ‘Allah sve čuje’",a:["Besar","Sem'","'Ilm"],correct:1},
+{q:"Allahovo dž.š. svojstvo: ‘Allah sve vidi’",a:["Sem'","Besar","'Ilm"],correct:1},
+{q:"Allahovo dž.š. Svojstvo: ‘Allah sve Svojom voljom čini’",a:["Kudret","Iradet","Besar"],correct:1},
+{q:"Allahovo dž.š. svojstvo: ‘Allah sve stvara, uzdržava i rastvara’",a:["Kudret","Tekvin","Iradet"],correct:1},
+{q:"Allahovo dž.š. svojstvo: ‘Allah je svemoćan’",a:["Iradet","Kudret","Kelam"],correct:1},
+{q:"Meleki su stvoreni od",a:["vode","vatre","sjetlosti"],correct:2},
+{q:"Osobina meleka",a:["umiru","spavaju","ne griješe"],correct:2},
+{q:"Osobina meleka",a:["rađaju se","spavaju","ne jedu"],correct:2},
+{q:"Ne mogu nikada pogriješiti",a:["šejtani","džinni","meleki"],correct:2},
+{q:"Stalno griješe",a:["šejtani","ljudi","džinni"],correct:0},
+{q:"Melek - čuvar Dženneta",a:["Mikail","Ridvan","Malik"],correct:1},
+{q:"Melek - čuvar Džehennema",a:["Ridvan","Malik","Mikail"],correct:1},
+{q:"Melek - zadužen za prirodne pojave",a:["Ridvan","Mikail","Malik"],correct:1},
+{q:"Melek - zadužen za puhanje u sur",a:["Israil","Israfil","Mikail"],correct:1},
+{q:"Melek - donosilac objava",a:["Ridvan","Džebrail","Azrail"],correct:1},
+{q:"Melek smrti",a:["Munkir i nekir","Džebrail","Azrail"],correct:2},
+{q:"Meleki Časni pisari",a:["Munkir i Nekir","Azrail","Kiramun katibun"],correct:2},
+{q:"Meleki Ispitivači u kaburu",a:["Harut i Marut","Kiramun katibun","Munkir i Nekir"],correct:2},
+{q:"Vođa šejtana je",a:["Iblis","Il'jas","Idris"],correct:0},
+{q:"Džinni su stvoreni od",a:["sjetlosti","vatre","vode"],correct:1},
+{q:"Ve kutubihi je",a:["3. imanski šart","3. islamski šart","2. imanski šart"],correct:0},
+{q:"Musau a.s. je objavljen",a:["Indžil","Zebur","Tevrat"],correct:2},
+{q:"Isau a.s. je objavljen",a:["Tevrat","Indžil","Zebur"],correct:1},
+{q:"Velike Allahove dž.š. objave zovu se",a:["kitabi","suhufi","resuli"],correct:0},
+{q:"Male Allahove dž.š. objave zove se",a:["kitabi","suhufi","sufare"],correct:1},
+{q:"Prva velika Allahova objava",a:["Tevrat","Indžil","Zebur"],correct:0},
+{q:"Davudu a.s. je objavljen",a:["Indžil","Zebur","Tevrat"],correct:1},
+{q:"Jedina objava koja je sačuvana u orginalu",a:["Indžil","Kur'an","Zebur"],correct:1},
+{q:"Poslanik kojem su objavljeni suhufi",a:["Ibrahim a.s.","Davud a.s.","Sulejman a.s."],correct:0},
+{q:"Poslanik kojem su objavljeni suhufi",a:["Šit a.s.","Ismail a.s.","Jusuf a.s."],correct:0},
+{q:"Poslanik kojem su objavljeni suhufi",a:["Musa a.s.","Salih a.s.","Il'jas a.s."],correct:0},
+{q:"Poslanik kojem je objavljen i kitab i suhufi",a:["Musa a.s.","Davud a.s.","Isa a.s."],correct:0},
+{q:"Poslanik kojem su objavljeni suhufi",a:["Idris a.s.","Isa a.s.","Nuh a.s."],correct:0},
+{q:"Poslanik kojem je objavljeno pedeset suhufa",a:["Šit a.s.","Idris a.s.","Musa a.s."],correct:0},
+{q:"Poslanik kojem je objavljeno trideset suhufa",a:["Idris a.s.","Ibrahim a.s.","Šit a.s."],correct:0},
+{q:"Objavljeno je ukupno",a:["30 suhufa","50 suhufa","100 suhufa"],correct:2},
+{q:"Objava Kur'ana je trajala ukupno",a:["13 godina","10 godina","23 godine"],correct:2},
+{q:"Objava Kur'ana u Mekki je trajala",a:["23 godine","10 godina","13 godina"],correct:2},
+{q:"Objava Kur'ana u Medini je trajala",a:["23 godine","13 godina","10 godina"],correct:2},
+{q:"Džuz je dio Kur'ana od",a:["30 stranica","20 stranica","10 stranica"],correct:1},
+{q:"Objava Kur'ana je počela na brdu",a:["Džudij","Hira","Nur"],correct:2},
+{q:"Objava Kur'ana je počela u pećini",a:["Sevr","Nur","Hira"],correct:2},
+{q:"Objava Kur'ana je počela u mjesecu",a:["rebiul- evvelu","muharremu","ramazanu"],correct:2},
+{q:"Objava Kur'ana je počela u noći",a:["Lejletur- regaib","Lejletul- berat","Lejletul- kadr"],correct:2},
+{q:"Objava Kur'ana je počela",a:["632. god.","622. god.","610. god."],correct:2},
+{q:"Kur'an sadrži",a:["144 sura","114 sura","141 suru"],correct:1},
+{q:"Kur'an sadrži",a:["3236 ajeta","6236 ajeta","2636 ajeta"],correct:1},
+{q:"Kur'an je podijeljen na",a:["15 džuzeve","30 džuzeva","20 džuzeva"],correct:1},
+{q:"Četvrti imanski šart je (izaberi tačno napisano)",a:["ve rusuljehu","ve rusulihi","ve resulihi"],correct:1},
+{q:"Allahov poslanik koji se bavio šivenjem",a:["Sulejman a.s.","Idris a.s.","Davud a.s."],correct:1},
+{q:"Allahov poslanik koji je pravio štitove",a:["Sulejman a.s.","Davud a.s.","Idris a.s."],correct:1},
+{q:"Allahov poslanik koji je bio tesar",a:["Davud a.s.","Isa a.s.","Idris a.s."],correct:1},
+{q:"Allahov poslanik koji se bavio gradnjom",a:["Isa a.s.","Sulejman a.s.","Davud a.s."],correct:1},
+{q:"Allahov poslanik bio pastir a kasnije trgovac",a:["Sulejman a.s.","Muhammed a.s.","Davud a.s."],correct:1},
+{q:"Slovo se na arapskom jeziku kaže",a:["harf","sura","ajet"],correct:0},
+{q:"Rečenica (znak) se na arapskom jeziku kaže",a:["ajet","džuz","sura"],correct:0},
+{q:"Poglavlje se na arapskom jeziku kaže",a:["sura","džuz","ajet"],correct:0},
+{q:"Isa a.s. i Jahja a.s. su bili",a:["dajdžići","tečići","amidžići"],correct:1},
+{q:"Otac Jahjaa a.s. je bio",a:["Zul-karnejn","Zul-kifl a.s.","Zekerija a.s."],correct:2},
+{q:"Sulejman a.s. je Davudu a.s. bio",a:["sin","bratić","otac"],correct:0},
+{q:"Amidža Luta a.s. je bio",a:["Jakub a.s.","Ibrahim a.s.","Ishak a.s."],correct:1},
+{q:"Sin Ibrahima a.s. je bio",a:["Ishak a.s.","Lut a.s.","Jakub a.s."],correct:0},
+{q:"Sin Jakuba a.s. je bio",a:["Jusuf a.s.","Ismail a.s.","Ishak a.s."],correct:0},
+{q:"Brat Ishaka a.s. je bio",a:["Davud a.s.","Ismail a.s.","Harun a.s."],correct:1},
+{q:"Koji od poslanike nije od Ulul-azm",a:["Isa a.s.","Ismail a.s.","Nuh a.s."],correct:1},
+{q:"Odredi poslanika koji je od Ulul-azm",a:["Ismail a.s.","Idris a.s.","Ibrahim a.s."],correct:2},
+{q:"Odredi poslanika koji je od Ulul-azm",a:["Ishak a.s.","Jahja a.s.","Muhammed a.s."],correct:2},
+{q:"U Kur'anu je imenom spomenuto",a:["25 poslanika","250 poslanika","50 poslanika"],correct:0},
+{q:"Predaje spominju da je bilo",a:["124 000 poslanika","25 poslanika","100 000 poslanika"],correct:0},
+{q:"Brat Musaa a.s. je bio",a:["Šuajb a.s.","Harun a.s.","Ismail a.s."],correct:1},
+{q:"Majka Muhammeda a.s. je umrla",a:["kada je imao 8 godina","kada je imao 6 godina","kada je imao 4 godine"],correct:1},
+{q:"Muhammed a.s. je kod Ebu Taliba ostao do",a:["33. godine","40. godine","25. godine"],correct:2},
+{q:"Tajno pozivanje u islam je trajalo",a:["3 godine","2 godine","4 godine"],correct:0},
+{q:"Muhammed a.s. je na Ahiret preselio u svojoj",a:["66. godini","55. godini","63. godini"],correct:2},
+{q:"Muhammed a.s. je preselio na ahiret",a:["634. godine","630. godine","632. godine"],correct:2},
+{q:"Izaberi tačno napisano!",a:["Vel jeumi akiri","Vel jevmil ahiri","Ve jevmi ahiri"],correct:1},
+{q:"Ovaj svijet se zove",a:["Berzeh","Ahiret","Dunjaluk"],correct:2},
+{q:"Budući svijet se zove",a:["Kijamet","Ahiret","Berzeh"],correct:1},
+{q:"Mjesto na Ahiretu gdje će vjernici uživati",a:["Kijamet","Džehennem","Džennet"],correct:2},
+{q:"Mjesto na Ahiretu gdje će nevjernici ispaštati",a:["Džehennet","Džennet","Džehennem"],correct:2},
+{q:"El - Kafirun znači",a:["licemjeri","nevjernici","griješnici"],correct:1},
+{q:"U Džennet se može ući samo zahvaljujući",a:["Allahovoj milosti","svojoj porodici","svojim djelima"],correct:0},
+{q:"Rog u koji će puhnuti israfil",a:["Sur","Mizan","Nur"],correct:0},
+{q:"Ploča pomno čuvana",a:["Levhi- mahfuz","Levhi- mahsus","Lehvi- mahzuf"],correct:0},
+{q:"Zagrobni život se zove",a:["Berzeh","Kijamet","Ahiret"],correct:0},
+{q:"El - Kevser znači",a:["kurban","mnogo dobro","bez pomena"],correct:1},
+{q:"El - Ma'un znači",a:["mnogo dobro","davanje u naruč","poricanje"],correct:1},
+{q:"Kurejš je ime za",a:["mušrike iz Mekke","pleme Muhammeda a.s.","porodicu Muhammeda a.s."],correct:1},
+{q:"Kada će biti Sudnji dan to zna",a:["Allah dž.š. i poslanici","samo Allah dž.š.","Allah dž.š. i meleki"],correct:1},
+{q:"Najkraća sura u kur'anu je",a:["El-Asr","Rabbi Jessir","El-Kevser"],correct:2},
+{q:"Izgovoriti Kelime-i šehadet je",a:["1. namaski rukn","1. islamski šart","1. imanski šart"],correct:1},
+{q:"Kelime-i šehadet se sastoji od",a:["tri dijela","dva dijela","jednog dijela"],correct:1},
+{q:"Muhammed a.s. je rekao: ‘Namaz je...",a:["kapija vjere","ogledalo vjere","stub vjere"],correct:2},
+{q:"Klanjati pet dnevnih namaza je",a:["3. imanski šart","2. islamski šart","2. imanski šart"],correct:1},
+{q:"Ne ubraja se u pet dnevnih namaza",a:["ikindija","podne","džuma"],correct:2},
+{q:"Namaz će pokvariti",a:["brisanje znoja","glasno učenje","glasno smijanje"],correct:2},
+{q:"Namaz neće pokvariti",a:["prihvatanje selama","progovaranje","plač iz pobožnosti"],correct:2},
+{q:"‘Vama - vaša vjera, a meni - moja!’ je prijevod iz sure",a:["El – Ma'un","El – Kafirun","El – Kevser"],correct:1},
+{q:"‘zato se Gospodaru svome moli i kurban kolji’  je prijevod iz sure",a:["Kurejš","El – Kevser","El – Ma'un"],correct:1},
+{q:"‘neka se oni Gospodaru ovoga hrama klanjaju’ je prijevod iz sure",a:["El – Ma'un","Kurejš","El – Kafirun"],correct:1},
+{q:"Sedžda kojom se ispravljaju neki propusti u namaza",a:["sehvi sedžda","sedžda-i šukr","sedžda-i tilavet"],correct:0},
+{q:"Sehvi – sedžda se neće činiti ako greškom ne proučimo",a:["Subhaneke","Et-tehijjatu","Fatihu"],correct:0},
+{q:"Namazi koji se naklanjavaju",a:["bajram - namaz","džuma - namaz","farzovi dnevnih namaza"],correct:2},
+{q:"Namaz koji se naklanjava",a:["bajram - namaz","suneti dnevnih namaza","vitr - namaz"],correct:2},
+{q:"Propušteni namaz naziva se",a:["faita","fidja","vaktija"],correct:0},
+{q:"Sunneti koji se u određeno vrijeme mogu naklanjati",a:["sabahski sunneti","akšamski sunneti","ikindijski sunneti"],correct:0},
+{q:"Namaz čije je vrijeme u toku naziva se",a:["fidja","faita","vaktija"],correct:2},
+{q:"Naknadno obavljanje islamske dužnosti",a:["kaderun","eda'un","kada'un"],correct:2},
+{q:"Obavljanje islamske dužnosti na vrijeme",a:["kaderun","kada'un","eda'un"],correct:2},
+{q:"Zajedničko klanjanje namaza",a:["džemat","džamija","džuma"],correct:0},
+{q:"U osnovi za formiranje džemata potrebno je najmanje",a:["dvije osobe","tri osobe","pet osoba"],correct:0},
+{q:"Za klanjanje džume - namaza potrebno je (osim imama) najmanje",a:["tri osobe","deset osoba","pet osoba"],correct:0},
+{q:"Naknadno obavljanje islamske dužnosti",a:["kaderun","eda'un","kada'un"],correct:2},
+{q:"Osoba koja predvodi džemat naziva se",a:["efendija","hodža","imam"],correct:2},
+{q:"Osoba koja klanja za drugim u džematu naziva se",a:["hadžija","mutevelija","muktedija"],correct:2},
+{q:"Red klanjača u namazu naziva se",a:["saff","sa'j","sef"],correct:0},
+{q:"Muktedije u namazu ne uče",a:["Et-tehijjatu","Subhaneke","Fatihu"],correct:2},
+{q:"Muktedije u namazu ne uče",a:["salavate","Kunut - dovu","suru"],correct:2},
+{q:"Namaz koji se može klanjati i u džematu i pojedinačno",a:["dženaza","džuma","teravija"],correct:2},
+{q:"Namaz koji se može klanjati samo pojedinačno",a:["namaz za kišu","kijamul - lejl","sunet dnevnih namaza"],correct:2},
+{q:"Nagrada za namaz u džematu je veća od pojedinačnog za",a:["100 puta","10 puta","25 puta"],correct:2},
+{q:"Muktedija koji zakasni na neki rekat ",a:["misvak ","mudrik","mesbuk "],correct:2},
+{q:"Muktedija koji cijeli namaz klanja u džematu zove se",a:["mubarek","mesbuk","mudrik"],correct:2},
+{q:"Postiti mjesec ramazan je",a:["3. islamski šart","2. imanski šart","3. imanski šart"],correct:0},
+{q:"Vrijeme pripreme za post, kada se jede zove se",a:["sehur","sihir","imsak"],correct:0},
+{q:"Vrijeme završetka posta",a:["iftar","ifrat","imsak"],correct:0},
+{q:"Poslanik a.s. preporučuje, da ako je neko u mogućnosti da se iftari",a:["hurmom","maslinom","smokvom"],correct:0},
+{q:"Trenutak početka posta",a:["imsak","misvak","sehur"],correct:0},
+{q:"Boravak u džamiji zadnjih deset dana ramazana radi ibadeta ",a:["iftar","i'tikaf","ittifak"],correct:1},
+{q:"Zajedničko učenje Kur'ana u džamiji po jedan džuz svakog dana ",a:["mukabela","tribina","i'tikaf"],correct:0},
+{q:"Dova za iftar počinje riječima: ‘Allahumme inni leke..",a:["eftartu","sumtu","amentu"],correct:1},
+{q:"Propis koji se vezuje za kraj ramazana",a:["sadekatul - fitr","keffaret","zekat"],correct:0},
+{q:"Davati zekat je",a:["4. imanski šart","4. islamski šart","3. islamski šart"],correct:1},
+{q:"Zekat je propisan",a:["2. god. poslije hidžre","3. god. poslije hidžre","2. god. prije hidžre"],correct:0},
+{q:"Izaberi nastavak hadisa ‘Osigurajte svoje imetke..",a:["lancima i katancima","izdvajanjem zekata","klanjanjem namaza"],correct:1},
+{q:"Nisab u zlatu iznosi",a:["250 grama","96,1 grama","91,6 grama"],correct:2},
+{q:"Osoba koja zaniječe dužnost davanja zekata, čini",a:["veliki grijeh","mali grijeh","teški grijeh"],correct:2},
+{q:"Zekat se u Kur'ani Kerimu najčešće pominje",a:["sa namazom","sa postom","sa hadžom"],correct:0},
+{q:"Imućna osoba koja, zbog škrtosti, ne daje zekat čini",a:["mali grijeh","veliki grijeh","teški grijeh"],correct:1},
+{q:"Zekat se ne daje na",a:["mašine i alat za rad","krupnu i sitnu stoku","zlato, srebro i novac"],correct:0},
+{q:"Šta ne spada u ličnu higijenu?",a:["lakiranje noktiju","pranje ruku","češljanje"],correct:0},
+{q:"Šta se ne smatra nečistoćom koja sprečava namaz?",a:["znoj","krv","gnoj"],correct:0},
+{q:"Određena količina imovine koja obavezuje vlasnika na davanje zekata",a:["nisan","bejtul - mal","nisab"],correct:2},
+{q:"Sredstva od zekata prikupljaju se u",a:["bejtul - mal","medrese","bejtul - hal"],correct:0},
+{q:"Nije od farzove hadža",a:["tavaf oko Kabe","stajanje na Arefatu","sa'j između Safe i Merve"],correct:2},
+{q:"Obaviti hadždž je",a:["5. imanski šart","4. islamski šart","5. islamski šart"],correct:2},
+{q:"Na Arefatu se boravi",a:["8. zul - hidžeta","10. zul - hidžeta","9. zul - hidžeta"],correct:2},
+{q:"Naziv za obavezno obilaženje oko Kabe ",a:["tavaful - veda'a","tavafus - sadr","tavafuz - zijare"],correct:2},
+{q:"Naziv za obavezno obilaženje oko Kabe ",a:["tavaful - kudum","tavafus - sadr","tavaful - ifada"],correct:2},
+{q:"Za onog ko je u mogućnosti, hadž je u životu obavezan",a:["jedanput","tri puta","svake godine"],correct:0},
+{q:"Jedan tavaf oko Kabe se sastoji od",a:["pet krugova","sedam krugova","devet krugova"],correct:1},
+{q:"Pravu vrijednost zdravlja zna najbolje",a:["bolesna osoba","zdrava osoba","stara osoba"],correct:0},
+{q:"Meleki berićeta (blagoslova) ne ulaze u kuće u kojima se nalazi",a:["mačka","levha","alkohol"],correct:2},
+{q:"U lijepo ponašanje prije jela se ubraja",a:["proučiti Bismillu","oprati zube","proučiti dovu"],correct:0},
+{q:"U lijepo ponašanje prilikom jela se ubraja: Jesti..",a:["umjereno","vrelu hranu","lijevom rukom"],correct:0},
+{q:"Najviše pažnje od nekoga zaslužuje",a:["brat i sestra","otac pa majka","majka pa otac"],correct:2},
+{q:"Po učenju islama slušati roditelje je",a:["farz","mubah","sunnet"],correct:0},
+{q:"Glavni obredi hadža se obavljaju u mjesecu",a:["muharrem","zul - hidže","zul - ka'de"],correct:1},
+{q:"Naziv za obavezno obilaženje oko Kabe ",a:["tavaful - kudum","tavaful - veda'a","tavaful - ifada"],correct:2},
+{q:"Riječi koje hadžije izgovaraju nakon oblačenja ihrama",a:["telbija","telbina","tekbiri"],correct:0},
+{q:"Ko se ne ubraja u bližu rodbinu?",a:["tetka","tetak","amidža"],correct:1},
+{q:"Podne - namaz ima ukupno",a:["10 rekata","13 rekata","8 rekata"],correct:0},
+{q:"Podnevski sunneti imaju",a:["4 rekata","10 rekata","2 rekata"],correct:0},
+{q:"Podnevski farzi imaju",a:["4 rekata","10 rekata","2 rekata"],correct:0},
+{q:"Podnevski sunsunneti imaju",a:["2 rekata","10 rekata","4 rekata"],correct:0},
+{q:"Na 1. rekatu podnevskih sunneta, farza ili sunsunneta uči se",a:["Bismilla i Fatiha","Bismilla, Fatiha i sure","Subhaneke, Euzubilla, Bismilla, Fatiha i sure"],correct:2},
+{q:"Na 2. rekatu podnevskih sunneta, farza ili sunsunneta uči se",a:["Bismilla i Fatiha","Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla, Fatiha i sure"],correct:2},
+{q:"Na 3. i 4. rekatu podnevskih sunneta uči se",a:["Bismilla i Fatiha","Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla, Fatiha i sure"],correct:2},
+{q:"Na 3. i 4. rekatu podnevskih farza uči se",a:["Bismilla, Fatiha i sure","Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla i Fatiha"],correct:2},
+{q:"Na prvom sjedenju podnevskih sunneta uči se",a:["Et-tehijjatu, salavati i dove","Et-tehijjatu i salavati","Et-tehijjatu"],correct:2},
+{q:"Na prvom sjedenju podnevskih farza uči se",a:["Et-tehijjatu, salavati i dove","Et-tehijjatu i salavati","Et-tehijjatu"],correct:2},
+{q:"Tejemmum ima",a:["3 farza","2 farza","4 farza"],correct:0},
+{q:"Potiranje mokrom rukom naziva se",a:["mesh","nesh","tejemmum"],correct:0},
+{q:"Posebna vrsta obuće koja se koristi kao olakšica prilikom abdesta",a:["mestve","misvak","mesh"],correct:0},
+{q:"Putnik može činiti mesh po mestvama",a:["72 sata","18 sati","24 sata"],correct:0},
+{q:"Osoba kod kuće može činiti mesh po mestvama, bez skidanja mestvi",a:["18 sati","72 sata","24 sata"],correct:2},
+{q:"Osoba kod kuće može činiti mesh po zavoju ",a:["72 sata","24 sata","dok rana ne zacijeli"],correct:2},
+{q:"Mesh po mestvama neće biti valjan",a:["ako su duboke da pokrivaju članke","ako mestve nisu od kože","ako su mestve poderane"],correct:2},
+{q:"Koja grupa grijeha ne postoji?",a:["veliki","lahki","teški"],correct:1},
+{q:"Ako se stlno čini neki mali grijeh",a:["ostaje mali grijeh","postaje veliki grijeh","postaje teški grijeh"],correct:1},
+{q:"Grijesi za koje nije predviđena šerijatska kazna",a:["veliki","mali","teški"],correct:1},
+{q:"Grijesi za koje je predviđena kazna ali ne izvode iz vjere",a:["mali","veliki","teški"],correct:1},
+{q:"Grijesi koji izvode počinioca iz vjere",a:["mali","teški","veliki"],correct:1},
+{q:"Odredi mali grijeh!",a:["potvaranje","igre na sreću","slušati ogovaranje"],correct:2},
+{q:"Odredi mali grijeh!",a:["ogovarati ","igre na sreću","izostavljati džemat"],correct:2},
+{q:"Odredi veliki grijeh!",a:["širk","kufr","blud"],correct:2},
+{q:"Nevjerovanje u Allaha dž.š. zove se",a:["riddet","širk","kufr"],correct:2},
+{q:"Pripisivanje Allahu dž.š. druga",a:["širk","nifak","kufr"],correct:0},
+{q:"Napuštanje islama",a:["nifak","kufr","riddet"],correct:2},
+{q:"Odredi veliki grijeh!",a:["slušati ogovaranje","kufr","ubistvo"],correct:2},
+{q:"Odredi veliki grijeh!",a:["nifak u vjeri","riddet","neklanjanje"],correct:2},
+{q:"Odredi veliki grijeh!",a:["riddet","izostavljati džemat","alkohol"],correct:2},
+{q:"Odredi veliki grijeh!",a:["slušati ogovaranje","širk","igre na sreću"],correct:2},
+{q:"Odredi teški grijeh!",a:["blud","ubistvo","kufr"],correct:2},
+{q:"Odredi teški grijeh!",a:["blud","ubistvo","širk"],correct:2},
+{q:"Odredi teški grijeh!",a:["alkohol","neklanjanje","nifak u vjeri"],correct:2},
+{q:"Odredi teški grijeh!",a:["svinjsko meso","neklanjanje","riddet"],correct:2},
+{q:"Tvrditi za farzove da nisu obavezni je",a:["teški grijeh","mali grijeh","veliki grijeh"],correct:0},
+{q:"Tvrditi za harame da nisu zabranjeni je",a:["teški grijeh","mali grijeh","veliki grijeh"],correct:0},
+{q:"Najveće posljedice grijeha grješnik će osjetiti",a:["na samrti","u kaburu","na Sudnjem danu"],correct:2},
+{q:"Poslije svake tevbe potrebno je proučiti",a:["Šehadet","Fatihu","Ja-sin"],correct:0},
+{q:"Licemjerstvo u vjeri",a:["riddet","nifak","kufr"],correct:1},
+{q:"Ikindija - namaz ima ukupno",a:["10 rekata","8 rekata","5 rekata"],correct:1},
+{q:"Ikindijski farzi imaju",a:["8 rekata","4 rekata","2 rekata"],correct:1},
+{q:"Na 1. rekatu ikindijskih sunneta i farza uči se",a:["Bismilla i Fatiha","Bismilla, Fatiha i sure","Subhaneke, Euzubilla, Bismilla, Fatiha i sure"],correct:2},
+{q:"Na 2. rekatu ikindijskih sunneta i farza uči se",a:["Bismilla i Fatiha","Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla, Fatiha i sure"],correct:2},
+{q:"Na 3. rekatu ikindijskih sunneta uči se",a:["Bismilla i Fatiha","Bismilla, Fatiha i sure","Subhaneke, Euzubilla, Bismilla, Fatiha i sure"],correct:2},
+{q:"Na 4. rekatu ikindijskih sunneta uči se",a:["Bismilla i Fatiha","Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla, Fatiha i sure"],correct:2},
+{q:"Na 3. i 4. rekatu ikindijskih farza uči se",a:["Bismilla, Fatiha i sure","Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla i Fatiha"],correct:2},
+{q:"Na prvom sjedenju ikindijskih sunneta uči se",a:["Et-tehijjatu, salavati i dove","Et-tehijjatu","Et-tehijjatu i salavati"],correct:2},
+{q:"Na prvom sjedenju ikindijskih farza uči se",a:["Et-tehijjatu, salavati i dove","Et-tehijjatu i salavati","Et-tehijjatu"],correct:2},
+{q:"Musafir je osoba koja krene u drugo mjesto udaljeno najmanje",a:["50 km","150 km","80 km"],correct:2},
+{q:"Musafir je dužan skraćivati ",a:["farzove od 2 rekata","farzove od 3 rekata","farzove od 4 rekata"],correct:2},
+{q:"Smatraće se musafirom osoba koja u drugom mjestu misli ostati",a:["manje od 15 dana","najduže 3 dana","više od 15 dana"],correct:0},
+{q:"Putnik se na arapskom jeziku kaže",a:["musafir","muktedija","mukim"],correct:0},
+{q:"Osoba kod kuće na arapskom jeziku se kaže",a:["mutevelija","musafir","mukim"],correct:2},
+{q:"Jacija - namaz ima ukupno",a:["10 rekata","13 rekata","8 rekata"],correct:1},
+{q:"Jacijski farzi imaju",a:["3 rekata","4 rekata","2 rekata"],correct:1},
+{q:"Jacijski sunsunneti imaju",a:["3 rekata","2 rekata","4 rekata"],correct:1},
+{q:"Vitr - namaz ima",a:["3 rekata","2 rekata","4 rekata"],correct:0},
+{q:"Na 1. rekatu jacijskih sunneta, farza, sunsunneta ili vitra uči se",a:["Bismilla, Fatiha i sure","Bismilla, Fatiha, sure i Kunut - dova","Subhaneke, Euzubilla, Bismilla, Fatiha i sure"],correct:2},
+{q:"Na 2. rekatu jacijskih sunneta, farza, sunsunneta ili vitra uči se",a:["Bismilla, Fatiha, sure i Kunut - dova","Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla, Fatiha i sure"],correct:2},
+{q:"Na 3. rekatu jacijskih sunneta uči se",a:["Bismilla, Fatiha i sure","Bismilla, Fatiha, sure i Kunut - dova","Subhaneke, Euzubilla, Bismilla, Fatiha i sure"],correct:2},
+{q:"Na 4. rekatu jacijskih sunneta uči se",a:["Bismilla i Fatiha","Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla, Fatiha i sure"],correct:2},
+{q:"Na 3. i 4. rekatu jacijskih farza uči se",a:["Bismilla, Fatiha i sure","Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla i Fatiha"],correct:2},
+{q:"Na 3. rekatu vitr – namaza uči se",a:["Bismilla, Fatiha i sure","Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla, Fatiha, sure i Kunut - dova"],correct:2},
+{q:"Na prvom sjedenju jacijskih sunneta uči se",a:["Et-tehijjatu, salavati i dove","Et-tehijjatu","Et-tehijjatu i salavati"],correct:2},
+{q:"Na prvom sjedenju vitr – namaza uči se",a:["Et-tehijjatu, salavati i dove","Et-tehijjatu i salavati","Et-tehijjatu"],correct:2},
+{q:"Sabah se na arapskom kaže",a:["fedžr","magrib","asr"],correct:0},
+{q:"Podne se na arapskom kaže",a:["zuhr","iša'","asr"],correct:0},
+{q:"Akšam se na arapskom kaže",a:["fedžr","magrib","zuhr"],correct:1},
+{q:"Jacija se na arapskom kaže",a:["asr","iša'","zuhr"],correct:1},
+{q:"Ikindija na arapskom se kaže",a:["magrib","asr","zuhr"],correct:1},
+{q:"Označi namaz čiji farz nema 4 rekata",a:["akšam","jacija","podne"],correct:0},
+{q:"Označi namaz u kojeg se na 3. rekatu ne uči samo Bismilla i Fatiha",a:["vitr - namaz","akšamski farz","jacijski farz"],correct:0},
+{q:"Na prvom sjedenju uče se i salavati",a:["vitr - namaz","podnevski sunneti","ikindijski sunneti"],correct:2},
+{q:"U kojeg namaza se na stajanju 2, 3, i 4. rekata uči isto?",a:["podnevski sunneti","jacijski farzi","ikindijski sunneti"],correct:0},
+{q:"U kojeg namaza se na stajanju 1. i 3. rekata uči isto?",a:["jacijski sunneti","akšamski farzi","podnevski sunneti"],correct:0},
+{q:"Koji namaz se klanja kao jacijski farz",a:["jacijski sunnet","podnevski farz","akšamski farz"],correct:1},
+{q:"Koji namaz se klanja kao podnevski farz",a:["podnevski sunnet","ikindijski farz","akšamski farz"],correct:1},
+{q:"Džuma – namaza po dužnosti je",a:["sunnet","farz","vadžib"],correct:1},
+{q:"Džuma - namaz je",a:["mjesečni namaz","sedmični namaz","dnevni namaz"],correct:1},
+{q:"Džuma – namaz ima",a:["20 rekata","16 rekata","10 rekata"],correct:1},
+{q:"Džuma - namaz ima",a:["dva ezana i dva ikameta","dva ezana i jedan ikamet","jedan ezan i jedan ikamet"],correct:1},
+{q:"Džumu – namaz je",a:["lijepo klanjati u džematu","obavezno klanjati u džematu","obavezno klanjati pojedinačno"],correct:1},
+{q:"Džumuanski sunneti se klanjaju kao",a:["ikindijski sunneti","podnevski sunneti","podnevski farzi"],correct:1},
+{q:"Džumuanski ahiriz – zuhri se klanjaju kao",a:["ikindijski sunneti","podnevski farzi","podnevski sunneti"],correct:1},
+{q:"Džumuanski farzi se klanjaju kao",a:["ikindijski sunneti","sabahski farzi u džematu","podnevski farzi u džematu"],correct:1},
+{q:"Džuma – namaz nema ",a:["farz","sunsunnet","sunnet"],correct:1},
+{q:"Džumu - namaz može klanjati (nije obavezno)",a:["student","žena","siromah"],correct:1},
+{q:"Predavanje kod džume se obavlja",a:["prije farza ","prije sunneta","poslije farza"],correct:0},
+{q:"Hutba kod džume - namaza je",a:["sunnet","farz","vadžib"],correct:1},
+{q:"Predavanje sa minbera naziva se",a:["hutba","hitba","ders"],correct:0},
+{q:"Ramazanski bajram nastupa",a:["1. ševvala","1. ša'bana","10. zul - hidžeta"],correct:0},
+{q:"Kurban - bajram nastupa",a:["10. muharrema","10. zul - hidžeta","1. ševvala"],correct:1},
+{q:"Bajram - namaz je",a:["mjesečni namaz","godišnji namaz","sedmični namaz"],correct:1},
+{q:"Bajram – namaz ima",a:["4 rekata","2 rekata","3 rekata"],correct:1},
+{q:"Vrijeme bajram – namaza je",a:["45 minuta nakon izlaska sunca","30 minuta nakon izlaska sunca","45 minuta prije izlaska sunca"],correct:0},
+{q:"Bajram – namaz po dužnosti je",a:["sunnet","vadžib","farz"],correct:1},
+{q:"Bajram – namaz",a:["ima ezan a nema ikameta","nema ezana ni ikameta","nema ezana a ima ikamet"],correct:1},
+{q:"Dodatni tekbiri kod bajram - namaza, na 1. rekatu se izgovaraju",a:["prije Subhaneke","poslije Subhaneke","poslije sure"],correct:1},
+{q:"Dodatni tekbiri kod bajram - namaza, na 2. rekatu se izgovaraju",a:["poslije Fatihe","poslije sure","poslije Subhaneke"],correct:1},
+{q:"Hutba kod bajram – namaza po dužnosti je",a:["farz","sunnet","vadžib"],correct:1},
+{q:"Kod bajram – namaza ima ukupno dodatnih",a:["3 tekbira","6 tekbira","4 tekbira"],correct:1},
+{q:"Imam kod bajram - namaza kiraet uči",a:["tiho","naglas","u sebi"],correct:1},
+{q:"Ramazanski bajram se na arapskom kaže",a:["idul - fitri","ramadan kerim","idul – adha"],correct:0},
+{q:"Kurban - bajram se na arapskom kaže",a:["hadž mebrur","idul - adha","idul - fitri"],correct:1},
+{q:"Teravih - namaz po dužnosti je",a:["sunneti muekkede","farzi kifaje","vadžib"],correct:0},
+{q:"Teravih – namaz ima",a:["20 rekata","14 rekata","10 rekata"],correct:0},
+{q:"Vrijeme teravih – namaza je",a:["poslije jacijskih sunsunneta","poslije vitr – namaza","prije jacijskih sunsunneta"],correct:0},
+{q:"Selam kod teravih – namaza se može predavati nakon",a:["svakih 4 rekata","svakih 8 rekata","svakih 5 rekata"],correct:0},
+{q:"Selam kod teravih – namaza se može predavati nakon",a:["svakih 2 rekata","svakih 6 rekata","svakih 3 rekata"],correct:0},
+{q:"Teravih – namaz se može klanjati kao pet",a:["ikindijskih sunneta","jacijskih farza","podnevskih sunneta"],correct:0},
+{q:"Na svakom neparnom rekatu (1, 3, 5...) kod teravih – namaza uči se",a:["Bismilla i Fatiha","Bismilla, Fatiha i sure","Subhaneke, Euzubilla, Bismilla, Fatiha i sure"],correct:2},
+{q:"Na svakom parnom rekatu (2, 4, 6...) kod teravih – namaza uči se",a:["Bismilla i Fatiha","Subhaneke, Euzubilla, Bismilla, Fatiha i sure","Bismilla, Fatiha i sure"],correct:2},
+{q:"Na svakom neparnom rekatu (1, 3, 5...) kod teravih – namaza muktedija ",a:["ponavlja učenje za imamom","ne uči ništa","uči samo Subhaneke"],correct:2},
+{q:"Na svakom parnom rekatu (2, 4, 6...) kod teravih – namaza muktedija ",a:["ponavlja učenje za imamom","uči samo Subhaneke","ne uči ništa"],correct:2},
+{q:"Noć u kojoj je počela objava Kur'ana",a:["Lejletul - miradž","Lejletul - berat","Lejletul - kadr"],correct:2},
+{q:"Isra i Miradž se dogodio 27. redžeba",a:["622. godine","621. godine","620. godine"],correct:1},
+{q:"Putovanje Muhammeda a.s. od Kabe u Mekki do Mesdžidull-Aksa u Kudsu",a:["Isra","Israf","Miradž"],correct:0},
+{q:"Uzdignuće Muhammeda a.s. od Mesdžidull-Aksa u više nebeske sfere",a:["Miradž","Mudžiza","Isra"],correct:0},
+{q:"Lejletul - kadr je vrijednija od",a:["1000 godina","1000 mjeseci","1000 noći"],correct:1},
+{q:"Lejletul - kadr se obilježava",a:["15. ša'bana","27. ramazana","27. redžeba"],correct:1},
+{q:"Lejletul - miradž se obilježava",a:["15. ša'bana","27. redžeba","27. ramazana"],correct:1},
+{q:"Lejletul - berat se obilježava",a:["27. redžeba","15. ša'bana","27. ramazana"],correct:1},
+{q:"Koje ime se ne veže za Lejletul-berat?",a:["Noć izlaganja djela","Noć želja","Noć oslobođenja"],correct:1},
+{q:"Noć za koju se kaže da je h Amina njoj osjetila trudnoću ",a:["Lejletul - miradž","Lejletul - berat","Lejletur - regaib"],correct:2},
+{q:"Lejletur - regaib se obilježava",a:["15. ša'bana","prvog petka u redžebu","27. redžeba"],correct:1},
+{q:" ‘a najvredniji namaz, nakon farz-namaza, je’",a:["istihara namaz","noćni namaz","duha namaz"],correct:1},
+{q:"Duha – namaz ima",a:["4 rekata","2, 4, 6 ili 8 rekata","2 rekata"],correct:1},
+{q:"Tehijjetul – mesdžid ima",a:["2 rekata","6 rekata","4 rekata"],correct:0},
+{q:"Istihara – namaz ima",a:["6 rekata","2 rekata","4 rekata"],correct:1},
+{q:"Namaz za želje zove se",a:["salatul - istiska'i","istihara - namaz","salatul - hadže"],correct:2},
+{q:"Noćni namaz zove se",a:["salatul - kusufi","istihara - namaz","salatul – lejli"],correct:2},
+{q:"Namaz iz poštivanja prema džemiji zove se",a:["salatul - kusufi","salatul - istiska'i","tehijjetul - mesdžid"],correct:2},
+{q:"Namaz za slučaj nedoumice zove se",a:["salatul - istiska'i","hadže - namaz","istihara - namaz"],correct:2},
+{q:"Namaz za kišu zove se",a:["duha - namaz","salatul - kusufi","salatul - istiska'i"],correct:2},
+{q:"Namaz prilikom pomračenja Sunca zove se",a:["salatul - husufi","istihara - namaz","salatul - kusufi"],correct:2},
+{q:"Nafila – namaz koju je lijepo klanjati u džematu",a:["hadže - namaz","duha - namaz","salatul - istiska'i"],correct:2},
+{q:"Preveo je Kur'an na bosanski jezik",a:["Džemaludin ef. Čaušević","Hasan ef. Škapur","Derviš Spahić"],correct:0},
+{q:"Preveo je Kur'an na bosanski jezik",a:["Besim ef. Korkut","Hasan ef. Škapur","Husein ef. Đozo"],correct:0},
+{q:"Preveo je i komentarisao prva tri toma Buharijine zbirke hadisa",a:["Hasan ef. Škapur","Husein ef. Đozo","Derviš ef. Spahić"],correct:0},
+{q:"Pokrenuo je časopis ‘Islamska misao’",a:["Dr. Ahmed Smajlović","Hasan ef. Škapur","Husein ef. Đozo"],correct:0},
+{q:"Bošnjačka gimnazija u Zagrebu nosi ime",a:["Besim ef. Korkut","Dr. Ahmed Smajlović","Husein ef. Đozo"],correct:1},
+{q:"Najveće umjetno jezero u Bosni i Hercegovini je",a:["Ramsko jezero","Modračko jezero","Buško jezero"],correct:2},
+{q:"Površina Bosne i Hercegovine je",a:["51.209 km2","50.509 km2","55.209 km2"],correct:0},
+{q:"Prema popisu iz 2013. godine broj stanovnika u Bosni i Hercegovini je",a:["preko 3,5 miliona","preko 4 miliona","2,5 miliona"],correct:0},
+{q:"Referendum za nezavisnost Bosne i Hercegovine je održan",a:["1. marta 1992.","1. marta 1991.","1. maja 1992."],correct:0},
+{q:"Dan državnosti Bosne i Hercegovine je",a:["27.juli","25.novembar","1.mart"],correct:1},
+{q:"Dan nezavisnosti Bosne i Hercegovine je",a:["1.maj","1.mart","25.novembar"],correct:1},
+{q:"Prvi riječnik bosanskog jezika napisan je",a:["1631. god","1990. god","1851. god"],correct:0},
+{q:"Bosanski jezik se ubraja u grupu",a:["istočnoslovenskih jezika","južnoslovenskih jezika","ilirskih jezika"],correct:1},
+{q:"Prvi riječnik bosanskog jezika napisao je",a:["Mehmed Hevaji Uskufi","Dževad Jahić","reis Džemaludin Čaušević"],correct:0},
+{q:"Bošnjaci vode porijeklo od",a:["Turaka","Slavena","Ilira"],correct:1},
+{q:"Pravopis bosanskog jezika napisao je",a:["Senahid Halilović","Dževad Jahić","Alija Isaković"],correct:0},
+{q:"Odredi turcizam u bosanskom jeziku!",a:["limun","cigla","jorgan"],correct:2},
+{q:"Odredi arabizam u bosanskom jeziku!",a:["jorgan","šnita","makaze"],correct:2},
+{q:"Odredi germanizam u bosanskom jeziku!",a:["jastuk","makaze","šnita"],correct:2},
+{q:"Država sa kojom se ne graniči Bosna i Hercegovina",a:["Crna Gora","Slovenija","Srbija"],correct:1},
+{q:"Osim u BiH i Sandžaku, veliki broj Bošnjaka živi u",a:["Rusiji","Egiptu","Turskoj"],correct:2}
+];
+
+// 🔄 Funkcija koja nasumično miješa redoslijed pitanja
+function shuffle(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+  return array;
+}
+
+// 📦 Pool pitanja (nasumično)
+let questionPool = shuffle([...defaultQuestions]);
+
+// UI references
+const boardEl = document.getElementById('board');
+const turnDisplay = document.getElementById('turnDisplay');
+const joinBtn = document.getElementById('joinBtn');
+const nameInput = document.getElementById('nameInput');
+const roomInput = document.getElementById('roomInput');
+const infoEl = document.getElementById('info');
+const waitMessage = document.getElementById('waitMessage');
+const xNameEl = document.getElementById('xName');
+const oNameEl = document.getElementById('oName');
+const xScoreEl = document.getElementById('xScore');
+const oScoreEl = document.getElementById('oScore');
+const drawsEl = document.getElementById('draws');
+const newGameBtn = document.getElementById('newGameBtn');
+const quizModal = document.getElementById('quizModal');
+const modalQuestion = document.getElementById('modalQuestion');
+const modalAnswers = document.getElementById('modalAnswers');
+const closeModal = document.getElementById('closeModal');
+
+let localPlayer = null; // {name, mark: 'X'|'O'}
+let roomCode = null;
+let gameRef = null;
+let unsubscribe = null;
+// === KVIZ FUNKCIJE ===
+let lockedIdx = null;
+let timer = null;
+let timeLeft = 30;
+let questionActive = false; // da spriječi više klikova
+
+// 🔹 Prikaži pitanje
+function showQuestion(q, cellIndex) {
+  if (questionActive) return; // ako već postoji aktivno pitanje
+  questionActive = true;
+  lockedIdx = cellIndex;
+  modalQuestion.textContent = q.q;
+  modalAnswers.innerHTML = '';
+    // 🔹 Pošalji trenutno pitanje u bazu, da ga i protivnik vidi
+  gameRef.child("currentQuestion").set({
+    q: q.q,
+    a: q.a,
+    correct: q.correct,
+    askedBy: localPlayer.mark, // "X" ili "O"
+    cellIndex: cellIndex
+  });
+
+
+  // Dodaj prikaz tajmera
+  let timerDisplay = document.getElementById('timerDisplay');
+  if (!timerDisplay) {
+    timerDisplay = document.createElement('div');
+    timerDisplay.id = 'timerDisplay';
+    timerDisplay.style.marginBottom = '12px';
+    timerDisplay.style.color = 'yellow';
+    timerDisplay.style.fontSize = '22px';
+    quizModal.querySelector('.modal-card').prepend(timerDisplay);
+  }
+
+  // Prikaži ponuđene odgovore
+  q.a.forEach((ans, idx) => {
+    const btn = document.createElement('button');
+    btn.textContent = (['A) ', 'B) ', 'C) '][idx]) + ans;
+    btn.onclick = () => checkAnswer(idx, q.correct);
+    modalAnswers.appendChild(btn);
+  });
+
+  quizModal.classList.add('show');
+  startTimer(q.correct);
+}
+// 🔹 Prikaz pitanja na protivničkom uređaju (bez mogućnosti odgovora)
+function showQuestionForOpponent(qData) {
+  questionActive = true;
+  lockedIdx = qData.cellIndex;
+  
+  modalQuestion.textContent = qData.q;
+  modalAnswers.innerHTML = '';
+
+  // Prikaz samo ponuđenih odgovora (bez klikova)
+  qData.a.forEach((ans, idx) => {
+    const btn = document.createElement('button');
+    btn.textContent = (['A) ', 'B) ', 'C) '][idx]) + ans;
+    btn.disabled = true;
+    modalAnswers.appendChild(btn);
+  });
+
+  // Ukloni eventualni timer (jer protivnik ne odgovara)
+  const existingTimer = document.getElementById('timerDisplay');
+  if (existingTimer) existingTimer.remove();
+
+  quizModal.classList.add('show');
+}
+
+// 🔹 Tajmer — odbrojava 30 sekundi
+function startTimer(correctIdx) {
+  clearInterval(timer);
+  timeLeft = 30;
+  const timerDisplay = document.getElementById('timerDisplay');
+  timerDisplay.textContent = `⏳ Vrijeme: ${timeLeft}`;
+
+  timer = setInterval(() => {
+    timeLeft--;
+    timerDisplay.textContent = `⏳ Vrijeme: ${timeLeft}`;
+
+    if (timeLeft <= 0) {
+      clearInterval(timer);
+      quizModal.classList.remove('show');
+      showAlert("⏰ Vrijeme isteklo!");
+      const nextTurn = (localPlayer.mark === 'X') ? 'O' : 'X';
+      gameRef.update({ turn: nextTurn });
+      lockedIdx = null;
+      questionActive = false;
+    }
+  }, 1000);
+}
+
+// 🔹 Provjera tačnosti i upis poteza
+function checkAnswer(selectedIdx, correctIdx) {
+  clearInterval(timer);
+  const buttons = [...modalAnswers.children];
+
+  // Oboji tačne/pogrešne
+  buttons.forEach((b, i) => {
+    if (i === correctIdx) b.classList.add('correct');
+    else if (i === selectedIdx) b.classList.add('wrong');
+  });
+
+  // Kratka pauza da se vidi rezultat
+  setTimeout(() => {
+    quizModal.classList.remove('show');
+
+ if (selectedIdx === correctIdx) {
+  gameRef.once('value').then(snap => {
+    const g = snap.val() || {};
+    const board = g.board || Array(9).fill('');
+
+    if (lockedIdx !== null && !board[lockedIdx]) {
+      board[lockedIdx] = localPlayer.mark;
+      const nextTurn = (localPlayer.mark === 'X') ? 'O' : 'X';
+      gameRef.update({
+        board: board,
+        turn: nextTurn,
+        finished: false
+      }).then(() => {
+        lockedIdx = null;
+        questionActive = false;
+        gameRef.child("currentQuestion").remove(); // 👈 ovdje
+      });
+    } else {
+      questionActive = false;
+      gameRef.child("currentQuestion").remove(); // 👈 i ovdje
+    }
+  });
+} else {
+  const nextTurn = (localPlayer.mark === 'X') ? 'O' : 'X';
+  gameRef.update({ turn: nextTurn }).then(() => {
+    lockedIdx = null;
+    questionActive = false;
+    gameRef.child("currentQuestion").remove(); // 👈 i ovdje
+  });
+}
+  }, 800);
+}
+
+
+// create board UI
+function createBoard(){
+  boardEl.innerHTML = '';
+  for(let i=0;i<9;i++){
+    const c = document.createElement('div');
+    c.className = 'cell';
+    c.dataset.index = i;
+    c.innerText = '';
+    c.addEventListener('click', onCellClick);
+    boardEl.appendChild(c);
+  }
+}
+createBoard();
+
+function setInfo(text){ infoEl.innerText = text; }
+
+function onCellClick(e) {
+  const idx = Number(e.currentTarget.dataset.index);
+  if (!gameRef) return; // nije povezano
+
+  // pročitaj stanje iz baze
+  gameRef.once('value').then(snap => {
+    const g = snap.val() || {};
+    if (g.finished) {
+  showAlert("🛑 Igra je završena! Pokreni novu partiju.");
+  return;
+}
+
+    const board = g.board || Array(9).fill('');
+    const turn = g.turn || 'X';
+
+    if (localPlayer.mark !== turn) {
+      // nije tvoj red
+      waitMessage.style.display = 'block';
+      setTimeout(() => (waitMessage.style.display = 'none'), 1500);
+      return;
+    }
+
+    if (board[idx]) return; // već zauzeto
+
+    // 🔹 pokreni pitanje za potez
+    if (questionPool.length === 0) {
+      questionPool = shuffle([...defaultQuestions]); // ako su potrošena, promiješaj ponovo
+    }
+
+    const q = questionPool.pop(); // uzmi jedno pitanje
+    lockedIdx = idx; // zapamti koje polje se igra
+    showQuestion(q, idx); // prikaži pitanje
+  });
+}
+
+
+// join room logic
+joinBtn.addEventListener('click', ()=>{
+  const name = nameInput.value.trim();
+  const room = roomInput.value.trim();
+  if(!name || !room){ showAlert('Unesite ime i oznaku sobe.'); return; }
+  if(!db){ showAlert('Firebase nije inicijalizovan. Zalijepite firebaseConfig u kod.'); return; }
+  roomCode = room;
+  gameRef = db.ref('games/' + roomCode);
+  // attempt to join
+  gameRef.once('value').then(snap => {
+    const g = snap.val();
+    if(!g){
+      // create game, set player as X
+      const initial = {
+        board: Array(9).fill(''),
+        turn: 'X',
+        players: { X: name },
+        scores: { X:0, O:0, draws:0 },
+      };
+      gameRef.set(initial);
+      localPlayer = { name, mark: 'X' };
+      xNameEl.innerText = name;
+      oNameEl.innerText = 'Igrač O';
+      setInfo('Kreirali ste sobu. Sačekajte drugog igrača.');
+      subscribeToGame();
+    } else {
+      // join existing
+      const players = g.players || {};
+      if(players.O && players.X && Object.values(players).length>=2){
+        // room full
+        showAlert('Ta soba je već popunjena. Izaberite drugi kod.');
+        return;
+      }
+      // determine mark
+      let mark = players.X ? 'O':'X';
+      const updates = {};
+      updates['players/' + mark] = name;
+      gameRef.update(updates);
+      localPlayer = { name, mark };
+      if(mark === 'X') xNameEl.innerText = name; else oNameEl.innerText = name;
+      setInfo('Pridruženi ste sobi: ' + roomCode);
+      subscribeToGame();
+    }
+  });
+});
+
+function subscribeToGame(){
+
+  if(!gameRef) return;
+  
+ // 👂 Slušaj promjene na trenutnom pitanju (da protivnik vidi i da se skloni kada završi)
+gameRef.child("currentQuestion").on("value", snap => {
+  const qData = snap.val();
+  
+  if (qData) {
+    // Ako postoji pitanje, i nije ga ovaj igrač postavio → prikaži ga
+    if (qData.askedBy !== localPlayer.mark) {
+      showQuestionForOpponent(qData);
+    }
+  } else {
+    // Ako je pitanje obrisano → zatvori modal kod oba igrača
+    quizModal.classList.remove('show');
+    questionActive = false;
+    lockedIdx = null;
+  }
+});
+
+
+  // listen for changes
+  gameRef.on('value', snap => {
+    const g = snap.val() || {};
+	  if (!g) return;
+    const board = g.board || Array(9).fill('');
+    const turn = g.turn || 'X';
+    const players = g.players || {};
+    const scores = g.scores || { X:0, O:0, draws:0 };
+    // update UI names
+    xNameEl.innerText = players.X || 'Igrač X';
+    oNameEl.innerText = players.O || 'Igrač O';
+    xScoreEl.innerText = scores.X || 0;
+    oScoreEl.innerText = scores.O || 0;
+    drawsEl.innerText = scores.draws || 0;
+    // update board
+    for(let i=0;i<9;i++){
+      const cell = boardEl.querySelector('[data-index="'+i+'"]');
+      cell.innerText = board[i] || '';
+	  if (board[i] === 'X') cell.style.color = 'var(--x-color)';
+else if (board[i] === 'O') cell.style.color = 'var(--o-color)';
+else cell.style.color = '';
+
+    }
+    // update turn display
+    turnDisplay.innerText = (turn === 'X') ? (players.X || 'Igrač X') : (players.O || 'Igrač O');
+    turnDisplay.style.color = (turn === 'X')? 'var(--x-color)': 'var(--o-color)';
+    // disable clicking if not our turn
+    if(localPlayer){
+      if(localPlayer.mark !== turn){
+        boardEl.querySelectorAll('.cell').forEach(c=> c.classList.add('disabled'));
+      } else {
+        boardEl.querySelectorAll('.cell').forEach(c=> c.classList.remove('disabled'));
+      }
+    }
+    // check for win or draw locally
+    checkWinAndSync(board, g);
+  });
+  setInfo('Povezan u sobu: ' + roomCode + ' — Vi ste: ' + (localPlayer.mark || '?'));
+}
+
+function checkWinAndSync(board, g){
+  // Spriječi duple provjere ako je već označeno da je završeno
+  if (g.finished) return;
+
+  const wins = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+
+    for (const line of wins) {
+    const [a,b,c] = line;
+    if (board[a] && board[a] === board[b] && board[b] === board[c]) {
+      const winner = board[a];
+      const scores = g.scores || { X:0, O:0, draws:0 };
+
+      // ✅ odmah označi kao završeno
+      gameRef.update({
+        finished: true,
+        lastWinner: winner,
+        [`scores/${winner}`]: (scores[winner] || 0) + 1
+      });
+
+      showAlert('🏆 Pobjednik: ' + (winner === 'X'
+        ? (g.players?.X || 'Igrač X')
+        : (g.players?.O || 'Igrač O')));
+
+      return;
+    }
+  }
+
+  // 🔹 Ako su sva polja popunjena i nema pobjednika — neriješeno
+  if (board.every(cell => cell && cell !== '')) {
+    const scores = g.scores || { X:0, O:0, draws:0 };
+    gameRef.update({
+      finished: true,
+      lastWinner: 'draw',
+      'scores/draws': (scores.draws || 0) + 1
+    });
+    showAlert('🤝 Neriješeno!');
+  }
+}
+
+
+// new game button -> reset board for this room
+newGameBtn.addEventListener('click', ()=>{
+  if(!gameRef) return showAlert('Niste u sobi.');
+
+  // Dohvati trenutne podatke da znamo ko je zadnji počeo
+  gameRef.once('value').then(snap => {
+    const g = snap.val() || {};
+    let nextTurn = 'X';
+
+    // ako je prošlu partiju započeo X — sad počinje O
+    if (g.lastStarter === 'X') nextTurn = 'O';
+
+    // ažuriraj igru i zapamti ko je sljedeći starter
+    gameRef.update({
+      board: Array(9).fill(''),
+      turn: nextTurn,
+      finished: false,
+      lastWinner: null,
+      lastStarter: nextTurn
+    });
+  });
+});
+
+// simple quiz modal behavior (local questions but sync who answered?)
+closeModal.addEventListener('click', ()=> quizModal.classList.remove('show'));
+
+// Helpful: when not initialized, show warning
+if(!db){ setInfo('Firebase nije postavljen — ubaci svoj firebaseConfig u kod.'); }
+
+// =======================================================================================
+// IMPORTANT: This file is prepared to work with Firebase Realtime Database (compat). 
+// 1) In Firebase Console enable Realtime Database and set rules to test (during development).
+// 2) Paste your firebaseConfig object at the top of this file (where indicated).
+// 3) Host this file (Netlify, GitHub Pages) or run locally with a static server.
+// =======================================================================================
+</script>
+</body>
+</html>
